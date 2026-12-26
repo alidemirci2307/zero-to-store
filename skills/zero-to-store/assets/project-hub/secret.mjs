@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // hub/secret.mjs — gets a key and puts it where it belongs WITHOUT showing it (RULES.md
-// Section 16.8). No dependencies, Node 18+. Recipes per credential: hub/SECRETS.md
+// Section 16.8). No dependencies, Node 24+. Recipes per credential: hub/SECRETS.md
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createSecrets } from "./lib/secrets.mjs";

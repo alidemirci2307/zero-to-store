@@ -29,6 +29,20 @@
 - **Mobil:** Flutter (Dart). State management: Riverpod. Routing: go_router.
   Flutter sürümü `apps/mobile/.fvmrc` dosyasında sabittir; CI onu okur ve
   release'ler aynı sürümle derlenir.
+- **Sürümler:** modern, ama kararlı. Kickoff'ta her araç ve paket en yeni
+  KARARLI sürümünü alır: Node'un aktif LTS hattı, Flutter'ın stable kanalı,
+  paketlerin `latest` sürümü. Beta, sürüm adayı (RC) ya da desteği bitmiş
+  bir hat asla kullanılmaz.
+  - `node scripts/check-versions.mjs --write` resmi kaynakları okur ve
+    sürümleri bu bilgisayar ve CI için tek yerde sabitler: `.nvmrc`,
+    `package.json` içindeki `packageManager`, `apps/mobile/.fvmrc`. Sürüm
+    asla ezberden yazılmaz. Paketleri lock dosyaları sabitler.
+  - Birbirine uyum, en yüksek numaradan önemlidir. Bir paket en yeni ana
+    sürümü henüz desteklemiyorsa ya da o ana sürüm 30 günden gençse, hepsinin
+    desteklediği en yeni sürüm kullanılır ve nedeni `docs/DECISIONS.md`'ye
+    yazılır. Kanıtı yeşil build ve geçen tüm testlerdir.
+  - Terk edilmiş paket (bir yıldır sürüm yok, açık bozukluklar var)
+    seçilmez. Yeni kodda kullanımdan kalkmış API kullanılmaz.
 - **Backend:** başlangıçta seçilir. Önerilen varsayılan: Supabase (Auth,
   Postgres DB, Edge Functions, Realtime), Supabase Cloud ya da kullanıcının
   kendi sunucusunda self-hosted Supabase; RLS (Row Level Security) baştan

@@ -21,7 +21,7 @@ render.mjs  ──>  fastlane/screenshots/<ios-locale>/NN_<target>.jpg
 | `integration_test_driver.dart.template` | `test_driver/integration_test.dart` |
 
 `pubspec.yaml` → `dev_dependencies: integration_test: { sdk: flutter }`.
-Requirements: Node 18+ and Google Chrome. If Chrome is somewhere else, pass its path
+Requirements: Node 24+ and Google Chrome. If Chrome is somewhere else, pass its path
 via `CHROME_PATH`. There are no other dependencies.
 
 ## Demo mode (app side)

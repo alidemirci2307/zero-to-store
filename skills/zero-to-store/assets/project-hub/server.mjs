@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// hub/server.mjs — Project Hub local server (no dependencies, Node 18+)
+// hub/server.mjs — Project Hub local server (no dependencies, Node 24+)
 // Live plan (PLAN.md + docs/plan/) and Needs Center (hub/needs/) on a single page.
 //   node hub/server.mjs           -> http://127.0.0.1:4777 (next port if taken)
 //   node hub/server.mjs --open    -> + opens it in the browser

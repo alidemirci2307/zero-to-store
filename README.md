@@ -154,7 +154,7 @@ Other ways to install:
 
 ## Requirements
 
-- Claude Code (Opus or Sonnet), Node 18+, Git, GitHub CLI
+- Claude Code (Opus or Sonnet), Node 24+ (26 LTS), Git, GitHub CLI
 - For mobile: Flutter, Xcode (iOS), Android SDK, Ruby + Bundler (fastlane)
 - Google Chrome (store screenshot rendering)
 - Apple Developer and Google Play Console accounts when you publish

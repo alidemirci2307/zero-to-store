@@ -31,6 +31,20 @@
 - **Mobile:** Flutter (Dart). State management: Riverpod. Routing: go_router.
   The Flutter version is pinned in `apps/mobile/.fvmrc`; CI reads it and
   releases are built with the same version.
+- **Versions:** modern, but stable. At kickoff every tool and package takes
+  its newest STABLE version: the active LTS line of Node, the stable channel
+  of Flutter, the `latest` release of packages. Never a beta, a release
+  candidate or a line without support.
+  - `node scripts/check-versions.mjs --write` reads the official sources and
+    pins them once, for this machine and CI: `.nvmrc`, `packageManager` in
+    `package.json`, `apps/mobile/.fvmrc`. Versions are never written from
+    memory. Packages are pinned by the lock files.
+  - Fitting together matters more than the highest number. If a package does
+    not support the newest major yet, or that major is younger than 30 days,
+    the newest version that all of them support is used, and the reason is
+    noted in `docs/DECISIONS.md`. The proof is a green build and all tests.
+  - An abandoned package (no release for a year, open breakage) is not
+    chosen. Deprecated APIs are not used in new code.
 - **Backend:** chosen at kickoff. Recommended default: Supabase (Auth,
   Postgres DB, Edge Functions, Realtime), either Supabase Cloud or
   self-hosted Supabase on the user's own server; RLS (Row Level Security)

@@ -156,7 +156,7 @@ Diğer kurulum yolları:
 
 ## Gereksinimler
 
-- Claude Code (Opus veya Sonnet), Node 18+, Git, GitHub CLI
+- Claude Code (Opus veya Sonnet), Node 24+ (26 LTS), Git, GitHub CLI
 - Mobil için: Flutter, Xcode (iOS), Android SDK, Ruby + Bundler (fastlane)
 - Google Chrome (store görseli üretimi)
 - Yayın aşamasında Apple Developer ve Google Play Console hesapları

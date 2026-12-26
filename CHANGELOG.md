@@ -8,6 +8,7 @@ The version in `.claude-plugin/plugin.json` is what users receive on update — 
 ### Added
 - **Clean-architecture starter** (`assets/app`): a working Flutter sample feature with 29 happy, edge and negative tests, installed with one command after `flutter create` (Section 2.3).
 - **Architecture check** (`scripts/check-architecture.mjs` in user projects): layer borders, 300 lines per file, texts and colors in the UI code. CI and `release.sh` stop on a finding (Sections 2.6–2.8).
+- **Current stable versions** (`scripts/check-versions.mjs`, Section 1): Node LTS, Flutter and pnpm are read from the official sources at kickoff and pinned in one place each, for your machine and CI. No betas; compatibility is proven by the tests.
 - **Analytics consent** (rules Section 14.11): usage analytics is off until the person says yes in markets whose law asks for it, also in apps without ads.
 - **Keys without showing them** (rules Section 16.8, `hub/SECRETS.md`): the new `hub/secret.mjs` takes a key from a CLI, a fresh download, the console's Copy button or a local generator and puts it into an env file, a target file, a command or GitHub Secrets. It prints only facts ("saved, format ok"), masks the value in command output and refuses masked previews, wrong formats, the same value in two fields, stale clipboards and targets git would commit. Recipes for every service of the stack. The skeleton's `.claude/settings.json` blocks Claude from reading the inbox, `.env` and key files.
 - **Edge and negative tests** (rules Section 19): every phase has a test matrix written before the code, with a catalog of situations (`TESTING.template.md`, EN + TR) and a ready access-rule test for database tables (`rls_test.sql.template`). `node hub/server.mjs --status` fails when a finished phase has no edge or negative case, or a case without an existing test; the phase view shows the counts.
@@ -18,6 +19,7 @@ The version in `.claude-plugin/plugin.json` is what users receive on update — 
 - `references/store-facts.md`: store requirements, sizes and deadlines with a check date and official links, so the rules no longer carry numbers that go stale.
 - "Upgrading an existing project" in `SKILL.md`: ask Claude to upgrade a project to the latest zero-to-store.
 ### Changed
+- The tools need Node 24 or newer; projects use the current LTS (26). Node 18 and 20 are out of support.
 - **Far fewer questions** (Sections 17.6–17.9): at most one round of four questions instead of four rounds. Fifteen decisions get a best-practice default, shown under "Decided for you" in the one approval round. One yes to the setup batch covers everything Claude creates in your accounts, keys included.
 - **Claude is the default owner of every need.** A record goes to the user only with an `onlyUser` reason (sign-in, payment, contract, …). Needing approval is not a reason, and asking the user for a key fails the status check. The hub shows "Claude is on it" and, for your own steps, why it has to be you.
 - **Store keys and the Android keystore are no longer committed in plain form.** They are git-ignored; `--status` names plain copies that are still in git. "Upgrading an existing project" in `SKILL.md` has the steps.
@@ -27,7 +29,7 @@ The version in `.claude-plugin/plugin.json` is what users receive on update — 
 - App Store screenshots are also rendered in 1206×2622, the size App Store Connect now requires.
 ### Fixed
 - The kickoff created the apps before the package name was approved. Now the repo skeleton comes first and the apps after the approval round.
-- The Project Hub did not start on Node 18 and early Node 20.
+- Node printed a warning on every call of the Project Hub.
 - The rules suggested `--dart-define` for secrets. Values compiled into an app can be read by anyone; only public values go in that way now.
 - `check_metadata` counted all device sizes of a language as one set, so a second iOS size stopped the release.
 - The Supabase keep-alive accepted 401 and 404 as success, although the project would still be paused.

@@ -11,25 +11,19 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, "lts/*"] # the oldest version the README names, and the current LTS
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: lts/*
+          node-version: ${{ matrix.node }}
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.3"
+          ruby-version: "4.0"
       - name: Validate (syntax, skill, versions, EN/TR parity, references, tests)
         run: ./scripts/validate.sh
       - name: Claude Code plugin manifest
         run: npx -y @anthropic-ai/claude-code plugin validate .
-
-  # The README promises Node 18+; users' projects run the hub and the secret tool on it
-  node-18:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 18
-      - run: node --test tests/needs.test.mjs tests/plan.test.mjs tests/secret.test.mjs tests/vault.test.mjs tests/skeleton.test.mjs

@@ -23,7 +23,7 @@ node hub/server.mjs --open    # start the server + open the browser (if already 
 node hub/server.mjs --status  # plan + tests + needs summary, rule checks (Claude reads this)
 node hub/secret.mjs           # get a key and put it in place without showing it (SECRETS.md)
 ```
-- No dependencies; Node 18+ is enough. The port is 4777; if it is taken, the next free
+- No dependencies; Node 24+ is enough. The port is 4777; if it is taken, the next free
   port is used. `hub/config.json`: `{ "project": "Name", "port": 4777 }`
 - Claude starts the server in the background itself and gives the user the link.
 - The page re-reads the files every 4 seconds. When you add a need record or tick a
@@ -33,7 +33,7 @@ node hub/secret.mjs           # get a key and put it in place without showing it
 ```
 hub/
 ├── server.mjs, secret.mjs, lib/, public/   # the tools — DO NOT MODIFY (copied from the skill)
-├── package.json                  # tells Node that public/*.js are modules; needed by Node 18 and 20
+├── package.json                  # tells Node that public/*.js are modules
 ├── README.md, SECRETS.md         # guides for Claude
 ├── config.json                   # project name, port; "backup": [extra paths for the encrypted backup]
 ├── strings.json                  # only for a language other than English and Turkish: the page's texts

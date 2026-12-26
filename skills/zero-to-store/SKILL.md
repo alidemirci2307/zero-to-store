@@ -99,8 +99,9 @@ if they conflict, the rules file wins. References look like "Section N.M".
    the chosen apps with the approved name and package name: for mobile
    `flutter create`, then `node <skill>/assets/app/install.mjs apps/mobile`
    (clean-architecture base with tests, Section 2.3); without a website,
-   `apps/web` is the legal-only site (Section 6.5). Write the Flutter version
-   to `apps/mobile/.fvmrc` as `{"flutter": "x.y.z"}`; CI reads it. Then do
+   `apps/web` is the legal-only site (Section 6.5). Pin the
+   current stable versions with `node scripts/check-versions.mjs --write`
+   (Section 1), install the same ones here and run every test. Then do
    the external setup with CLIs, MCPs and Chrome MCP. Read
    `hub/SECRETS.md` before the first key: it has the recipe for each service.
    - A `hub/needs/` record without `onlyUser` is your own job. The user gets
@@ -144,7 +145,7 @@ if they conflict, the rules file wins. References look like "Section N.M".
 | Path | Goes to | Purpose |
 |---|---|---|
 | `assets/repo/` | project root | Monorepo skeleton: `release.sh` (single entry), `scripts/release/` (mobile/web release, version diff), `.github/workflows/` (CI on changed apps and the database, tag-triggered deploys, Supabase keep-alive), pnpm workspace, `.gitignore`/`.gitattributes`, `.claude/settings.json` that blocks reading secret files |
-| `assets/project-hub/` | `hub/` | Dependency-free local web app (Node 18+). **Plan**: live roadmap from PLAN.md + phase files. **Needs Center**: what only the user can do, with step-by-step instructions and a form; what Claude does itself is shown separately. **`secret.mjs`**: moves keys from a CLI, a download or the clipboard to their target without showing them (recipes: `SECRETS.md`). **Operations**: SLO tiles, crash-free and rating trends, ASO ranks and daily reports from `ops/`. Guide: its `README.md` |
+| `assets/project-hub/` | `hub/` | Dependency-free local web app (Node 24+). **Plan**: live roadmap from PLAN.md + phase files. **Needs Center**: what only the user can do, with step-by-step instructions and a form; what Claude does itself is shown separately. **`secret.mjs`**: moves keys from a CLI, a download or the clipboard to their target without showing them (recipes: `SECRETS.md`). **Operations**: SLO tiles, crash-free and rating trends, ASO ranks and daily reports from `ops/`. Guide: its `README.md` |
 | `assets/store-screenshots/` | `apps/mobile/tool/store_screenshots/` | Captures raw screens per language × device in DEMO_MODE and renders modern framed store images at exact store sizes into fastlane folders (Node + Chrome) |
 | `references/store-facts.md` | `docs/STORE_FACTS.md` | Dated store and platform requirements with official links; re-checked before every production release |
 | `assets/templates/` (`tr/` for Turkish) | various | `CLAUDE`, `PLAN`, `PHASE` (with the test matrix), `TODO`, `CHANGELOG` templates; `TESTING` (edge/negative case catalog → `docs/TESTING.md`); `rls_test.sql.template` → `supabase/tests/<table>_rls.test.sql`; `DESIGN_BRIEF` (Claude Design brief → `docs/design/BRIEF.md`); `DAILY_OPS` (post-launch routine prompt) + `ops-config.json.template` → `ops/config.json` |

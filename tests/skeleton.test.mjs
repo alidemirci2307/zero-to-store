@@ -9,7 +9,7 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =
 const rel = (f) => path.relative(SKILL, f).split(path.sep).join("/");
 const files = walk(path.join(SKILL, "assets")).filter((f) => !/\.(png|jpg|jpeg)$/.test(f));
 
-test("the hub's .js modules load on Node 18: the folder declares them as modules", () => {
+test("the hub's folder declares its .js files as modules, so Node neither guesses nor warns", () => {
   assert.equal(JSON.parse(read(path.join(SKILL, "assets/project-hub/package.json"))).type, "module");
 });
 

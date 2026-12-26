@@ -35,13 +35,22 @@ watch everything live in a local **Project Hub**.
   as done, and a release does not build while a test fails.
 - **Your stack, your call.** Supabase Cloud, self-hosted Supabase on your own
   server, Firebase or no backend at all; Hostinger, Firebase Hosting,
-  Cloudflare Pages or your own server. Firebase Analytics and Crashlytics are
-  always in.
+  Cloudflare Pages or your own server. Every tool starts at its current
+  stable version. If a rule does not fit your product, your word wins and the
+  exception is written down.
 - **Designed before it's coded.** With Claude Design, every screen is
   designed in Claude for you to review and approve: a rich animated
   onboarding, a store-compliant paywall, ad placements, every state, light
-  and dark.
-- **Rules that ship apps.** Clean Architecture, 300-line file limit, i18n from
+  and dark. Claude draws three directions, avoids the usual generated-app
+  look, and compares pictures of the built screens with the design.
+- **Clean architecture that is checked.** The app starts from a working,
+  tested sample feature. A script stops CI and the release when a layer is
+  crossed, a file passes 300 lines, or a text or color is written into a
+  screen.
+- **Tests that try to break it.** Every phase lists its edge and negative
+  cases before the code. An empty or skipped test does not count, and
+  coverage is measured per layer.
+- **Rules that ship apps.** i18n from
   day one, offline states, force update, account deletion, ATT + UMP consent,
   privacy manifests and store data-safety answers.
 - **ASO and SEO built in.** Keyword research, app names checked for uniqueness

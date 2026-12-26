@@ -36,11 +36,12 @@ skills/zero-to-store/SKILL.md     entry point; portable frontmatter only (name, 
   references/rules.md | rules.tr.md     20-section rule set, EN + TR, structurally identical (18 = post-launch operations, 19 = edge/negative tests, 20 = security)
   references/store-facts.md       dated store requirements with official links (English only) → docs/STORE_FACTS.md in projects
   assets/repo/                    monorepo skeleton copied into user projects (release.sh, scripts/release/, workflows, pnpm, gitignore/gitattributes without dot, claude-settings.json → .claude/settings.json)
+  assets/app/                     clean-architecture Flutter starter (lib/, test/, install.mjs); {{PACKAGE_NAME}} is filled by install.mjs
   assets/project-hub/             server.mjs + secret.mjs + lib/{needs,plan,ops,status,secrets,secret-checks,clipboard,vault}.mjs + public/ (vanilla JS, i18n.js EN/TR; tabs Plan / Needs / Operations) + README.md + SECRETS.md + examples/needs/*.json
   assets/store-screenshots/       capture.sh (flutter drive) + render.mjs/frame.css (headless Chrome) + Dart templates + config
   assets/templates/               Fastfile, fastlane-store-helpers.rb, Gemfile, testers.txt, beta_review_info.json, htaccess-spa, CHANGELOG
   assets/templates/*.template.md + tr/   CLAUDE/PLAN/PHASE/TODO/TESTING/DAILY_OPS/DESIGN_BRIEF in EN and TR; ops-config.json.template, rls_test.sql.template
-tests/                            node --test (hub, secret tool, release scripts) + store_helpers_test.rb; mostly edge and negative cases
+tests/                            node --test (hub, secret tool, release scripts, architecture, coverage, versions) + store_helpers_test.rb; mostly edge and negative cases
 scripts/validate.sh               all checks incl. tests (run before every commit, ~15 s)
 scripts/check-parity.mjs          EN/TR structure check (rules, templates, README)
 scripts/check-refs.mjs            every "Section N.M" and template name in the texts exists
@@ -68,6 +69,10 @@ install.sh                        manual install (non-plugin)
 | Claude does it (Section 16.7): CLI → MCP → Chrome MCP. A need record WITHOUT `onlyUser` is Claude's own job (hub status "Claude is on it"); the user gets a record only with a reason from the list in `hub/SECRETS.md`, and `--status` fails for any other reason or when the user is asked for a key. One yes for the whole setup batch in the approval round | Evidence from 116 records in the maintainer's own 8 projects (2026-12-25): 24 asked for a secret or a file and 14 of those were left to the user, several with "creating a key needs your approval, so you do it"; by their own notes Claude then created 4 of these keys itself. Approval was mistaken for a hand-over; the examples, all written as the user's work, were imitated |
 | Secrets are moved blind with `hub/secret.mjs` (Section 16.8), backed by `Read` deny rules in the skeleton's `.claude/settings.json`. The user-only list (sign-in, passwords/2FA, account opening, payments, verification, contracts, CAPTCHAs, typing secrets into third-party forms) mirrors Claude's own browser-safety limits | A deterministic tool works where prose did not: the clipboard flow had been in the rules since v1.2, and keys were still requested. Deny rules cover the file tools and `cat`/`head`/`sed`, not a script that opens files itself, so Claude cannot look but the tool can move. Claude may add deny rules, never allow rules for itself |
 | Release files are git-ignored; `secrets/release-files.enc` is sealed for a recovery key only the user has. The public half is pinned inside `.git/`, never read from the repo file | Maintainer (2026-12-26). Plain keys let every reader of the repo publish the app. Without the pin, anyone who can push could swap in their own key and read the next backup (proven in a test) |
+| Architecture is enforced, not described: starter app + `check-architecture.mjs` + `check-coverage.mjs` in CI, `release.sh`; no `Base…` classes (Sections 2.3, 2.6–2.8, 19.11) | Trial on 2026-12-26: a domain file that drew UI, called the data layer and had 349 lines passed every gate |
+| Newest STABLE versions, read from the official sources by `check-versions.mjs`; the tools need Node 24+ (Section 1) | Maintainer (2026-12-26): modern and stable, but fitting together matters. Do not add support for ended lines (Node 18/20) |
+| Rules are read in parts by the table in SKILL.md; a test makes sure every section is in it | 37k tokens at every kickoff; a third is enough at the start |
+| The user's words beat a FIXED choice, except for security, store policy, consent, tests and the account check (Section 1) | "Fits every project" without parallel rule sets |
 | Edge and negative tests (Section 19): test matrix per phase, checked by the hub; release gate without a skip switch | Maintainer (2026-12-25): edge and negative cases are very important and must be tested |
 | Store numbers live in `references/store-facts.md` with a date and links, not in the rules | They change several times a year; on 2026-12-25 the required iPhone screenshot size in the rules was already wrong |
 | Conversation language is locked (Section 17.10): at the top of SKILL.md, the first line of the kickoff command and the CLAUDE.md template; asked once in both languages when unknown | Users saw drift to English: the skill files are English and a bare command carries no user text |
@@ -120,6 +125,7 @@ install.sh                        manual install (non-plugin)
   Turkish letters) and `store_helpers_test.rb`.
 - **New guard → prove its test:** copy the repo to a temp folder, break the
   guard there and see a test fail. Done for 30 guards on 2026-12-25.
+- **Starter app:** `flutter create` in a temp folder, `node …/assets/app/install.mjs apps/mobile`, then `flutter analyze`, `flutter test --coverage`, `check-architecture.mjs`, `check-coverage.mjs` and `flutter test test/design --update-goldens` (look at `build/design/`). Last run 2026-12-26 with Flutter 3.44.2. The node tests cannot see a Dart error: run this after every change in `assets/app/`.
 - **RLS template:** ran with `@electric-sql/pglite` + `pglite-pgtap` (no
   Docker): green for right policies, red for six broken variants.
 - **Recipes in SECRETS.md / TESTING.template.md** were run with the real
@@ -269,7 +275,10 @@ turning on auto-update.
   made"); in "no questions" mode the store accounts and the Claude Design
   canvas are approved in the approval round and the user gets a "before
   you leave" list. Release + CI green; zip 227 KB.
-- [ ] **Unreleased (2026-12-25), would be v1.3.0:** blind key handling,
+- [ ] **Unreleased (2026-12-26), would be v1.3.0:** starter app and enforced
+  architecture, stricter test gate, design method with picture comparison,
+  stable versions by script, analytics consent, staged reading of the rules,
+  adoption of existing projects; and from 2026-12-25 blind key handling,
   Claude as default owner of needs, one kickoff round, edge/negative test
   matrices with gates, security baseline, store facts file, encrypted backup
   of the release files, hub page in any language, updated CI. All
@@ -282,11 +291,9 @@ turning on auto-update.
 - [ ] Maintainer (manual, no API): upload `docs/images/banner.png` under
   Settings → General → Social preview.
 - [ ] Deferred by the maintainer: dogfood the skill end to end on a small real
-  app (and consider a "beta" label until then). Also from the self-review:
-  split rules into on-demand sections (context cost: 2,070 lines are read at
-  every kickoff), enforce key rules with lint/hooks + `claude plugin eval`
-  (e.g. "does it ever ask for a key?"), optional modules (email auth, no ads,
-  other hosting).
+  app (and consider a "beta" label until then). Also open: `claude plugin
+  eval` (e.g. "does it ever ask for a key?"), a React starter for the admin
+  panel like `assets/app/`, optional modules (other hosting).
 - [ ] Re-check `references/store-facts.md` when its date is older than 30 days
   and before releases of this repo.
 - [ ] **Promotion: launch kit ready, not posted yet.** Page with copy buttons

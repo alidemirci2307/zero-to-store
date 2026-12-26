@@ -1,6 +1,6 @@
 ---
 name: zero-to-store
-description: Kickoff standard that takes a mobile app idea from zero to the App Store and Google Play — Flutter app with your choice of backend (Supabase Cloud, self-hosted Supabase, Firebase or none), optional React admin panel and website, designed in Claude Design before it is coded — built in a monorepo through an adaptive kickoff interview, with strict architecture, ASO/SEO, store-policy, release-automation and session-memory rules. Use it whenever the user starts a new app or product ("new project", "kickoff", "let's build an app", "start a Flutter app", or in Turkish "yeni proje", "proje kur", "uygulama yapalım"), turns an app idea into a real project, or wants to apply this rule set / CLAUDE.md standard to an existing project.
+description: Kickoff standard that takes a MOBILE app idea from zero to the App Store and Google Play — Flutter app with your choice of backend (Supabase Cloud, self-hosted Supabase, Firebase, your own API or none), optional React admin panel and website, designed in Claude Design before it is coded, with enforced clean architecture, edge and negative tests, ASO/SEO, store-policy and release automation. Use it when the user wants to start a mobile app or a product with a mobile app ("let's build an app", "app idea", "start a Flutter app", "kickoff", or in Turkish "uygulama yapalım", "uygulama fikrim var", "mobil proje kur"), when a new project turns out to need an iOS or Android app, or when they want these rules in an existing Flutter project. Not for projects without a mobile app: websites, APIs, scripts, desktop software or games made with a game engine.
 license: MIT
 metadata:
   version: "1.2.2"
@@ -32,9 +32,22 @@ and the live **Project Hub**.
 
 ## Single source of rules
 
-All rules live in the chosen rules file (20 sections). The FIRST action when
-this skill triggers is to read it end to end. This summary never replaces it;
-if they conflict, the rules file wins. References look like "Section N.M".
+All rules live in the chosen rules file (20 sections, about 37,000 tokens).
+This summary never replaces it; if they conflict, the rules file wins.
+References look like "Section N.M". Read it in parts, each part completely
+and BEFORE the work it governs; never work from memory of a section:
+
+| When | Sections |
+|---|---|
+| First, before any other action | the introduction, 1, 16, 17 |
+| Before the research and the approval round | 2, 3, 4, 5, 8, 11, 14, 19 · website: 6, 10 · admin panel: 7 · push: 9 · backend: 13 |
+| Before a phase, also in every subagent brief | the sections on the "Rules" line of its phase file |
+| Before the skeleton and the first release | 12, 15, 20 |
+| Before post-launch operations | 18 |
+
+Print sections with
+`awk '/^## /{p=0} /^## (1|16|17)\. /{p=1} p' <rules file>`. After a context
+summary, read the sections of the current work again.
 
 ## Three habits that make or break this skill
 
@@ -51,7 +64,7 @@ if they conflict, the rules file wins. References look like "Section N.M".
 
 ## Flow (in the order of Section 17.0)
 
-1. Read the rules file completely.
+1. Read the first part of the rules (table above).
 2. **Memory first.** `git init -b main`, `docs/RULES.md`, a short index
    `CLAUDE.md` (≤400 lines, from `CLAUDE.template.md`) and an empty
    `TODO.md`. Install the Project Hub: copy `assets/project-hub/` (without
@@ -160,15 +173,45 @@ if they conflict, the rules file wins. References look like "Section N.M".
 Keep the secret names used in the workflow templates. Set the values with
 `node hub/secret.mjs pipe <need> <field> -- gh secret set <NAME>`.
 
-## Upgrading an existing project
+## Projects this skill does not fit
 
-When the user asks to sync or upgrade a project that already uses this skill:
+No mobile app in the plan: say so in one sentence and do the work without this
+skill. Sections 2, 19 and 20 are useful anywhere; offer them, do not impose
+the rest. A product where mobile comes later: start with the parts that exist
+and leave `apps/mobile` out until it is wanted.
+
+## Adopting an existing project (not made with this skill)
+
+The project's code, history and habits are the user's. Nothing is rewritten
+or moved to look like the skeleton.
+1. Look first, change nothing: stack and versions, folder structure, tests,
+   CI, how it is released, which store records and keys exist, open changes.
+   Work on a branch.
+2. Report in one page: what already meets the rules, what is risky now
+   (secrets in git, missing access rules, no account deletion, wrong store
+   data), what differs only in style. Propose the order; risks come first.
+   One approval round.
+3. After the yes, add the memory: `docs/RULES.md`, `CLAUDE.md` (merge, never
+   replace), `TODO.md`, `PLAN.md`, `hub/`, `.claude/settings.json` (merge).
+   Different choices of the project (Bloc, another folder layout, e-mail
+   sign-in) are written to `docs/DECISIONS.md` as exceptions (Section 1).
+4. Add the gates without blocking: `check-architecture.mjs` with today's
+   findings in `scripts/architecture-exceptions.json` ("existing code,
+   <date>"), so only new code must follow the rules; tests around the code
+   that is touched next. The list only gets shorter.
+5. Releases move to `release.sh` last, after one test-track release proved
+   it. The version, package name and signing key stay as they are.
+
+## Upgrading a project that already uses this skill
+
+When the user asks to sync or upgrade such a project:
 1. Replace `docs/RULES.md` with the current rules file (same language).
 2. Replace the tool files of `hub/` (`server.mjs`, `secret.mjs`, `lib/`,
    `public/`, `package.json`, `README.md`, `SECRETS.md`). Never touch `needs/`, `inbox/` or
    `config.json`.
 3. Add what is missing: `.claude/settings.json`, `docs/TESTING.md`,
-   `docs/STORE_FACTS.md`, the test gate in `scripts/release/`, the newer CI.
+   `docs/STORE_FACTS.md`, the test gate in `scripts/release/`, the `check-*.mjs`
+   scripts (existing findings as exceptions, step 4 above), the newer CI.
    Keep the project's own changes; merge instead of overwriting.
 4. Run `node hub/server.mjs --status`. Open records without `onlyUser` are
    now your own jobs: do them, or add the reason. Write a test matrix for

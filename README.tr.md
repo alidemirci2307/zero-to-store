@@ -35,13 +35,19 @@ bir standarttır. Her şeyi yerel **Proje Merkezi**'nden canlı izlersin.
   geçmezse release derlenmez.
 - **Yığın senin seçimin.** Supabase Cloud, kendi sunucunda self-hosted
   Supabase, Firebase ya da hiç backend olmadan; Hostinger, Firebase Hosting,
-  Cloudflare Pages ya da kendi sunucun. Firebase Analytics ve Crashlytics her
-  zaman vardır.
+  Cloudflare Pages ya da kendi sunucun. Her araç güncel kararlı sürümüyle
+  başlar. Bir kural ürününe uymuyorsa senin sözün geçer ve istisna yazılır.
 - **Kodlanmadan önce tasarlanır.** Claude Design ile her ekran Claude'da
   tasarlanır, sen inceleyip onaylarsın: zengin animasyonlu onboarding,
   store'a uygun paywall, reklam yerleşimleri, her durum, açık ve koyu tema.
-- **Uygulama yayınlatan kurallar.** Clean Architecture, 300 satır dosya sınırı,
-  ilk günden i18n, çevrimdışı durumlar, zorunlu güncelleme, hesap silme,
+  Claude üç yön çizer, üretilmiş uygulama görüntüsünden kaçınır ve yapılan
+  ekranların görüntüsünü tasarımla karşılaştırır.
+- **Denetlenen temiz mimari.** Uygulama, çalışan ve testli bir örnek
+  özellikten başlar. Bir katman aşılınca, dosya 300 satırı geçince ya da
+  ekrana metin veya renk gömülünce bir script CI'ı ve release'i durdurur.
+- **Bozmaya çalışan testler.** Her faz uç ve negatif durumlarını koddan önce
+  listeler. Boş ya da atlanan test sayılmaz; kapsam katman katman ölçülür.
+- **Uygulama yayınlatan kurallar.** İlk günden i18n, çevrimdışı durumlar, zorunlu güncelleme, hesap silme,
   ATT + UMP onayı, privacy manifest ve store veri güvenliği cevapları.
 - **Dahili ASO ve SEO.** Anahtar kelime araştırması, iki mağazada
   benzersizliği kontrol edilen uygulama adları, her dil için doğrulanan metin

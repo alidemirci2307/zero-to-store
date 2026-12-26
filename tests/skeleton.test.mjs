@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { SKILL, read } from "./helpers.mjs";
 
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
@@ -24,4 +25,23 @@ test("the release languages start with English only, like the screenshot setting
   const langs = [...table.matchAll(/^\s*"(\w+)" =>/gm)].map((m) => m[1]);
   const shots = JSON.parse(read(path.join(SKILL, "assets/store-screenshots/screenshots.config.json")));
   assert.deepEqual(langs, Object.keys(shots.locales));
+});
+
+test("the reading table of SKILL.md names every section of the rules, so none is forgotten", () => {
+  const skill = read(path.join(SKILL, "SKILL.md"));
+  const table = skill.slice(skill.indexOf("| When | Sections |"), skill.indexOf("Print sections with"));
+  const named = new Set(table.split("\n").slice(2).flatMap((row) => (row.split("|")[2] ?? "").match(/\d+/g) ?? []).map(Number));
+  for (const file of ["rules.md", "rules.tr.md"]) {
+    const sections = [...read(path.join(SKILL, "references", file)).matchAll(/^## (\d+)\. /gm)].map((m) => Number(m[1]));
+    assert.equal(sections.length, 20);
+    assert.deepEqual(sections.filter((n) => !named.has(n)), [], file);
+  }
+});
+
+test("the command that prints sections gives exactly those sections, in both languages", () => {
+  const program = read(path.join(SKILL, "SKILL.md")).match(/`awk '([^']+)' <rules file>`/)[1];
+  for (const file of ["rules.md", "rules.tr.md"]) {
+    const out = execFileSync("awk", [program, path.join(SKILL, "references", file)], { encoding: "utf8" });
+    assert.deepEqual([...out.matchAll(/^## (\d+)\./gm)].map((m) => m[1]), ["1", "16", "17"]);
+  }
 });

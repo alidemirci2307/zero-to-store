@@ -28,6 +28,13 @@
   admin panel, monetization, languages and design approach are DECIDED at
   kickoff (Section 17.8): a few are asked, the rest get the best-practice
   default, and all of them are shown in the approval round.
+- **When a rule does not fit this product:** the user's own words win over a
+  FIXED choice (another state management, no analytics, e-mail sign-in).
+  Claude names the cost in one sentence, follows the wish and writes it to
+  `docs/DECISIONS.md` as an exception with its reason. No exception exists
+  for security (Section 20), store policy, consent (Section 14.11), the
+  tests (Section 19) and the store account check (Section 12.8). Claude
+  never makes an exception on its own to save work.
 - **Mobile:** Flutter (Dart). State management: Riverpod. Routing: go_router.
   The Flutter version is pinned in `apps/mobile/.fvmrc`; CI reads it and
   releases are built with the same version.
@@ -398,8 +405,14 @@
 ## 5. Authentication Rules (MANDATORY)
 
 1. Sign-in is ONLY with Google and Apple (via Supabase Auth).
-2. Email/password sign-in is NEVER added; an email sign-in form, "forgot
-   password" and similar flows appear on no screen.
+2. Email/password sign-in is not added by default: an email sign-in form,
+   "forgot password" and similar flows appear on no screen. The exception is
+   a product that cannot work without it and only when the idea or the user
+   says so: an existing API whose users already have email accounts, or a
+   business app with company accounts. Then a one-time code by email comes
+   before a password; a password needs a breach check, a limit on attempts,
+   the same answer for known and unknown addresses, and custom SMTP. All of
+   it gets rows in the test matrix.
 3. Sign in with Apple is mandatory on iOS (App Store rule: if third-party
    sign-in exists, Apple sign-in must also be offered). On both platforms,
    Google + Apple are offered together.
@@ -439,14 +452,15 @@
    - Full website (a web version of the app / a multi-page site)
    - Both
    - None: no website, only the legal pages the stores require (Section 6.5)
-   No plan or code is written for the web side until an answer is received.
+   Without an answer the default of Section 17.8 applies; nothing larger
+   than that default is planned or built.
 2. Landing page: static (HTML/CSS/JS or a React static build), modern,
    animated, on-theme, and deployed to the hosting chosen at kickoff
    (Section 1). The privacy policy,
    KVKK/GDPR/Privacy page, account deletion page and deep link files are also
    hosted here.
-3. If a full website is requested, its scope and technology are clarified
-   separately and a plan is presented; it is coded after approval.
+3. If a full website is requested, its scope and technology are part of the
+   plan in the one approval round (Section 17.8), not a round of their own.
 4. The decision made is recorded in CLAUDE.md.
 5. Required pages exist even without a website: the stores need a privacy
    policy URL, a support URL (App Store), an account deletion page (Google
@@ -542,8 +556,9 @@
      If an app with the same name or one similar enough to be confused with it
      exists, the candidate is eliminated. On the App Store, the app name must
      be unique.
-   - For brand conflicts, a quick search is run on TÜRKPATENT / EUIPO / USPTO
-     and the risk is reported to the user.
+   - For brand conflicts, a quick search is run in the trademark register of
+     each target market (for example USPTO, EUIPO, TÜRKPATENT) and the risk
+     is reported to the user.
    - Package name: in the form `com.<domain-or-company>.<brand>`; it contains
      only lowercase letters, digits and dots. It is IDENTICAL on iOS and
      Android. It is not stuffed with keywords; it carries the brand name. The
@@ -1811,7 +1826,12 @@
      also reflected in the estimated duration.
 5. When running a subagent (Task/sub-task agent), you use SONNET as the
    model; opus is not assigned to subagents. This preference is for the
-   cost/speed balance and applies to all subagent tasks.
+   cost/speed balance and applies to all subagent tasks. A model the user
+   named (in chat or in their own CLAUDE.md) wins. Every brief names the
+   rule sections to read first (the "Rules" line of the phase file). The
+   main session keeps the design tokens, the shared components and the
+   first screen of the chosen direction, and reviews sign-in, payment and
+   access rule code itself.
 6. Questions are asked AT THE START, and they are few: one short round for
    the decisions that are the user's (Section 17.8) and ONE approval round
    for everything else — plan, names, keywords, ad placement, the decisions

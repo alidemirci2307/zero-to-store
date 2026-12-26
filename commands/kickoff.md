@@ -10,9 +10,11 @@ language (no text below and no configured response language), ask once:
 
 Apply the zero-to-store skill:
 
-1. Read the skill's rules file FROM START TO FINISH: `references/rules.tr.md`
-   for Turkish users, `references/rules.md` otherwise (templates:
-   `assets/templates/tr/` or `assets/templates/`).
+1. Read the introduction and Sections 1, 16 and 17 of the skill's rules file
+   completely: `references/rules.tr.md` for Turkish users,
+   `references/rules.md` otherwise (templates: `assets/templates/tr/` or
+   `assets/templates/`). Read the other sections before the work they govern,
+   by the table in SKILL.md ("Single source of rules").
 2. Follow the STRICT order in Section 17.0:
    1) `git init -b main` + docs/RULES.md (a verbatim copy of the rules file)
       + the index CLAUDE.md (≤400 lines) + an empty TODO.md + `hub/` (a copy

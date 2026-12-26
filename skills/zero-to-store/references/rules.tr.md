@@ -26,6 +26,13 @@
   gelir modeli, diller ve tasarım yaklaşımı başlangıçta KARARA BAĞLANIR
   (Bölüm 17.8): birkaçı sorulur, gerisi en iyi pratik varsayılanı alır ve
   hepsi onay turunda gösterilir.
+- **Bir kural bu ürüne uymuyorsa:** kullanıcının kendi sözü SABİT bir seçimin
+  önündedir (başka state management, analitik istememek, e-posta ile giriş).
+  Claude bedelini tek cümleyle söyler, isteğe uyar ve bunu gerekçesiyle
+  istisna olarak `docs/DECISIONS.md`'ye yazar. Güvenlik (Bölüm 20), store
+  politikası, izin (Bölüm 14.11), testler (Bölüm 19) ve store hesabı
+  kontrolü (Bölüm 12.8) için istisna yoktur. Claude iş azaltmak için kendi
+  başına asla istisna yapmaz.
 - **Mobil:** Flutter (Dart). State management: Riverpod. Routing: go_router.
   Flutter sürümü `apps/mobile/.fvmrc` dosyasında sabittir; CI onu okur ve
   release'ler aynı sürümle derlenir.
@@ -392,8 +399,14 @@
 ## 5. Kimlik Doğrulama Kuralları (KESİN)
 
 1. Giriş SADECE Google ve Apple ile yapılır (Supabase Auth üzerinden).
-2. E-posta/şifre girişi KESİNLİKLE eklenmez; e-posta giriş formu,
-   "şifremi unuttum" vb. akışlar hiçbir ekranda yer almaz.
+2. E-posta/şifre girişi varsayılan olarak eklenmez: e-posta giriş formu,
+   "şifremi unuttum" vb. akışlar hiçbir ekranda yer almaz. İstisna, onsuz
+   çalışamayan üründür ve yalnızca fikir ya da kullanıcı bunu söylüyorsa
+   geçerlidir: kullanıcılarının zaten e-posta hesabı olan mevcut bir API ya
+   da şirket hesaplı bir iş uygulaması. O zaman e-postayla tek kullanımlık
+   kod, şifreden önce gelir; şifre varsa sızmış şifre kontrolü, deneme
+   sınırı, kayıtlı ve kayıtsız adrese aynı cevap ve özel SMTP gerekir.
+   Hepsi test matrisine satır olarak girer.
 3. iOS'ta Sign in with Apple zorunludur (App Store kuralı: üçüncü taraf
    giriş varsa Apple girişi de sunulmalıdır). Her iki platformda da
    Google + Apple birlikte sunulur.
@@ -435,14 +448,15 @@
    - İkisi birden
    - Hiçbiri: web sitesi yok, yalnızca store'ların istediği yasal sayfalar
      (Bölüm 6.5)
-   Cevap alınmadan web tarafı için hiçbir plan ve kod yazılmaz.
+   Cevap yoksa Bölüm 17.8'deki varsayılan geçerlidir; ondan büyük hiçbir
+   şey planlanmaz ve yapılmaz.
 2. Landing page: statik (HTML/CSS/JS veya React static build), modern,
    animasyonlu, temaya uygun yapılır ve başlangıçta seçilen hosting'e
    deploy edilir (Bölüm 1).
    Gizlilik politikası, KVKK/Privacy, hesap silme sayfası ve deep link
    dosyaları da burada barındırılır.
-3. Tam web sitesi istenirse kapsamı ve teknolojisi ayrıca netleştirilerek
-   plan sunulur, onay sonrası kodlanır.
+3. Tam web sitesi istenirse kapsamı ve teknolojisi, ayrı bir turda değil,
+   tek onay turundaki planın parçası olarak sunulur (Bölüm 17.8).
 4. Verilen karar CLAUDE.md'ye işlenir.
 5. Web sitesi olmasa da zorunlu sayfalar bulunur: store'lar gizlilik
    politikası URL'si, destek URL'si (App Store), hesap silme sayfası
@@ -531,8 +545,8 @@
      (`https://play.google.com/store/search?q=<ad>&c=apps`).
      Aynı adlı veya karıştırılabilecek kadar benzer bir uygulama varsa
      aday elenir. App Store'da uygulama adı benzersiz olmak zorundadır.
-   - Marka çakışması için TÜRKPATENT / EUIPO / USPTO'da hızlı arama
-     yapılır ve risk bana bildirilir.
+   - Marka çakışması için her hedef pazarın marka sicilinde (ör.
+     TÜRKPATENT, EUIPO, USPTO) hızlı arama yapılır ve risk bana bildirilir.
    - Paket adı: `com.<alanadı-veya-şirket>.<marka>` biçimindedir; yalnızca
      küçük harf, rakam ve nokta içerir. iOS ve Android'de AYNIDIR.
      Anahtar kelimeyle doldurulmaz, marka adını taşır. Store adı ve
@@ -1763,7 +1777,12 @@
      aynı anda yürüyecek" bilgisi tahmini süreye de yansıtılır.
 5. Subagent (Task/alt görev ajanı) çalıştırırken model olarak SONNET
    kullanırsın; subagent'lara opus atanmaz. Bu tercih maliyet/hız dengesi
-   içindir ve tüm subagent görevlerinde geçerlidir.
+   içindir ve tüm subagent görevlerinde geçerlidir. Kullanıcının (sohbette
+   ya da kendi CLAUDE.md'sinde) adını verdiği model önceliklidir. Her görev
+   tanımı önce okunacak kural bölümlerini yazar (faz dosyasının "Kurallar"
+   satırı). Tasarım token'ları, ortak component'ler ve seçilen yönün ilk
+   ekranı ana session'da kalır; giriş, ödeme ve erişim kuralı kodunu ana
+   session kendisi inceler.
 6. Sorular EN BAŞTA sorulur ve azdır: kullanıcıya ait kararlar için tek kısa
    tur (Bölüm 17.8) ve geri kalan her şey — plan, adlar, kelimeler, reklam
    yerleşimi, Claude'un verdiği kararlar ve kurulum paketi — için TEK onay

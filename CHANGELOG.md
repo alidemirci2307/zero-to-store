@@ -8,6 +8,7 @@ The version in `.claude-plugin/plugin.json` is what users receive on update — 
 ### Added
 - **Clean-architecture starter** (`assets/app`): a working Flutter sample feature with 29 happy, edge and negative tests, installed with one command after `flutter create` (Section 2.3).
 - **Architecture check** (`scripts/check-architecture.mjs` in user projects): layer borders, 300 lines per file, texts and colors in the UI code. CI and `release.sh` stop on a finding (Sections 2.6–2.8).
+- **Fits more projects:** exceptions for a product a rule does not fit (Section 1), e-mail sign-in where it is really needed (Section 5.2), and steps for adopting an existing project without rewriting it (SKILL.md).
 - **Design with a method** (Sections 3.12–3.14): three scored directions, one signature element and a list of generated-app clichés to avoid; artboards for tablet, panel and website; own icon, illustrations and motion with a license list.
 - **Built screens are compared with the design** (Section 3.13): `designTest` in the starter renders every screen in every language on five looks, checks overflow, contrast and touch targets, and writes the pictures for the comparison.
 - **Stricter test gate** (Sections 19.9, 19.11): the hub looks inside the test files, so an empty, skipped or wrongly named test, or an open done criterion, keeps a phase from being done. CI and `release.sh` check coverage per layer; a panel or website without tests is not released.
@@ -22,6 +23,8 @@ The version in `.claude-plugin/plugin.json` is what users receive on update — 
 - `references/store-facts.md`: store requirements, sizes and deadlines with a check date and official links, so the rules no longer carry numbers that go stale.
 - "Upgrading an existing project" in `SKILL.md`: ask Claude to upgrade a project to the latest zero-to-store.
 ### Changed
+- The rules are read in parts, before the work they govern, instead of all at once: about a third at the start. Phase files name the sections their subagents read.
+- The skill starts only for products with a mobile app, no longer for every "new project".
 - The tools need Node 24 or newer; projects use the current LTS (26). Node 18 and 20 are out of support.
 - **Far fewer questions** (Sections 17.6–17.9): at most one round of four questions instead of four rounds. Fifteen decisions get a best-practice default, shown under "Decided for you" in the one approval round. One yes to the setup batch covers everything Claude creates in your accounts, keys included.
 - **Claude is the default owner of every need.** A record goes to the user only with an `onlyUser` reason (sign-in, payment, contract, …). Needing approval is not a reason, and asking the user for a key fails the status check. The hub shows "Claude is on it" and, for your own steps, why it has to be you.

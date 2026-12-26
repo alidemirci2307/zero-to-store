@@ -74,11 +74,10 @@ if they conflict, the rules file wins. References look like "Section N.M".
 5. **Monorepo skeleton** (Section 15.4): copy `assets/repo/`, renaming
    `gitignore` → `.gitignore`, `gitattributes` → `.gitattributes` and
    `claude-settings.json` → `.claude/settings.json` (it blocks reading secret
-   files; merge it if the project has one). Keep only the chosen apps and
-   their workflows (the Supabase keep-alive only for Supabase Cloud). Without
-   a website, `apps/web` is the legal-only site (Section 6.5). Write the
-   installed Flutter version to `apps/mobile/.fvmrc` as
-   `{"flutter": "x.y.z"}`; CI reads it. Copy
+   files; merge it if the project has one). Keep only the workflows of the
+   chosen apps (the Supabase keep-alive only for Supabase Cloud) and fill
+   `{{PROJECT_SLUG}}` in `package.json`. The apps themselves come in step 7:
+   they need the approved package name. Copy
    `references/store-facts.md` → `docs/STORE_FACTS.md` and fill
    `docs/TESTING.md` from `TESTING.template.md`. The private GitHub repo is
    the first item of the setup batch.
@@ -96,8 +95,11 @@ if they conflict, the rules file wins. References look like "Section N.M".
      and the Claude Design canvas (Section 17.7).
 7. **Write the plan, then carry out the setup batch yourself.** Write
    `PLAN.md` (from `PLAN.template.md`) and one
-   `docs/plan/phase-XX-<slug>.md` per phase (from `PHASE.template.md`). Then
-   do the external setup with CLIs, MCPs and Chrome MCP. Read
+   `docs/plan/phase-XX-<slug>.md` per phase (from `PHASE.template.md`). Create
+   the chosen apps with the approved name and package name; without a website,
+   `apps/web` is the legal-only site (Section 6.5). Write the Flutter version
+   to `apps/mobile/.fvmrc` as `{"flutter": "x.y.z"}`; CI reads it. Then do
+   the external setup with CLIs, MCPs and Chrome MCP. Read
    `hub/SECRETS.md` before the first key: it has the recipe for each service.
    - A `hub/needs/` record without `onlyUser` is your own job. The user gets
      only sign-ins, payments, verifications, contracts and facts only they
@@ -155,7 +157,7 @@ Keep the secret names used in the workflow templates. Set the values with
 When the user asks to sync or upgrade a project that already uses this skill:
 1. Replace `docs/RULES.md` with the current rules file (same language).
 2. Replace the tool files of `hub/` (`server.mjs`, `secret.mjs`, `lib/`,
-   `public/`, `README.md`, `SECRETS.md`). Never touch `needs/`, `inbox/` or
+   `public/`, `package.json`, `README.md`, `SECRETS.md`). Never touch `needs/`, `inbox/` or
    `config.json`.
 3. Add what is missing: `.claude/settings.json`, `docs/TESTING.md`,
    `docs/STORE_FACTS.md`, the test gate in `scripts/release/`, the newer CI.

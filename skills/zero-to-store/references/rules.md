@@ -425,7 +425,7 @@
    - The order of these flows is set up correctly: UMP consent → ATT
      permission → ad SDK initialization. The flow is recorded in CLAUDE.md.
 4. The app name and Bundle ID / package name are determined AFTER the ASO
-   analysis, presented to the user before the skeleton is set up, and the
+   analysis, presented to the user before any app is created, and the
    user's approval is obtained. Claude never proceeds by deciding a name or id
    on its own.
    - Name: at the end of the ASO research (Section 11.1), at least 3
@@ -1182,6 +1182,25 @@
    A/B Testing, prices and offers with RevenueCat Experiments; one change
    at a time, judged by the funnel events of Section 14.4 and by D1/D7/D30
    retention. Experiments and results are written to `docs/ANALYTICS.md`.
+11. ANALYTICS CONSENT: "track everything" (Section 14.4) starts only after
+   the person may be tracked. In the EEA, the UK, Switzerland, Turkey and
+   every other market whose law asks for it, usage analytics needs a yes
+   first, with or without ads:
+   - Collection is off in the build (`firebase_analytics_collection_enabled`
+     = false in the Android manifest, `FIREBASE_ANALYTICS_COLLECTION_ENABLED`
+     = NO in Info.plist) and is turned on in code after the yes, or at once
+     where no consent is needed.
+   - With ads, the UMP form (Section 8.3) comes first and its answer is
+     passed on with `setConsent`. Without ads, the app shows its own short
+     screen in onboarding: what is measured and why, "Accept" and "Decline"
+     equally visible, nothing pre-selected.
+   - The answer is stored with its date and text version, can be changed in
+     Settings at any time, and a "no" costs the person no feature.
+   - Before the yes no event, user property or user id is sent. Crash
+     reports without a user id may run from the start if the privacy policy
+     says so; the user id (Section 14.3) follows the consent.
+   - The markets and the wording are a legal decision: Claude proposes, the
+     user approves them in the approval round.
 
 ## 15. Testing, Git, Repo and Versioning Rules (MANDATORY)
 
@@ -1480,9 +1499,10 @@
       docs/DECISIONS.md and update CLAUDE.md
    3) Run the tool (MCP/CLI) check for the chosen stack — see Section
       17.0.1
-   4) Set up the monorepo skeleton with the chosen apps only (Section
-      15.4 — `assets/repo/`) and connect the GitHub private repo (Section
-      15.10)
+   4) Set up the monorepo skeleton (Section 15.4 — `assets/repo/`): release
+      scripts, workflows, settings and docs. No app is created yet, because
+      `flutter create`, Firebase and the stores all need the approved
+      package name
    5) Research, then ONE approval round: name and package name, ASO
       keywords, ad and push plans, SEO keywords (each only if relevant), the
       phase plan with its dependency graph, the decisions Claude made for
@@ -1491,8 +1511,10 @@
       (Section 17.7)
    6) Write the approved plan as the PLAN.md index + docs/plan/phase-XX
       files, each with its test matrix (Section 19); carry out the setup
-      batch and open entries only for what is really the user's (Sections
-      16.6–16.8); commit (Section 17.3.3)
+      batch, starting with the private GitHub repo (Section 15.10); create
+      the chosen apps with the approved name and package name; open entries
+      only for what is really the user's (Sections 16.6–16.8); commit
+      (Section 17.3.3)
    7) Start the work — with Claude Design, UI phases start only after the
       design approval (Section 3.6)
    This order guarantees that the rules persist even if the session is cut
@@ -1810,7 +1832,8 @@
    (Section 14.1), the i18n skeleton for all chosen languages, the theme
    from the design tokens, the router, error handling and force update
    (Section 4.4); the legal pages (Section 6.5); the privacy declarations
-   and privacy manifest (Section 8.9); account deletion when accounts exist
+   and privacy manifest (Section 8.9); the analytics consent (Section
+   14.11); account deletion when accounts exist
    (Section 5.5); store listings, screenshots and release automation for
    every language (Sections 11, 12); the store forms and a review access that
    works (Section 8.15); a filled test matrix in every phase with behavior

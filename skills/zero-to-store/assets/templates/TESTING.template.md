@@ -60,6 +60,7 @@
 | Denied once, denied for good | the app works, a way to Settings is offered, no repeated prompt | negative |
 | Revoked in Settings while the app is in the background | handled at the next use | edge |
 | Limited photo access, approximate location | the feature works with what it got | edge |
+| Analytics refused, or the question not answered yet | no event and no user id is sent, every feature works | negative |
 
 ### Purchases
 | Situation | Expected result | Type |

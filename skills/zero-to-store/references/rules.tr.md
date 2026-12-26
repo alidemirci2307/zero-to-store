@@ -416,7 +416,7 @@
    - Bu akışların sırası doğru kurgulanır: UMP consent → ATT izni →
      reklam SDK başlatma. Akış CLAUDE.md'ye işlenir.
 4. Uygulama adı ve Bundle ID / paket adı ASO analizinden SONRA belirlenir,
-   iskelet kurulmadan önce bana sunulur ve onayım alınır. Claude kendi
+   hiçbir uygulama oluşturulmadan önce bana sunulur ve onayım alınır. Claude kendi
    başına ad veya id belirleyip ilerlemez.
    - Ad: ASO araştırması (Bölüm 11.1) sonunda "Marka – ana kelime"
      yapısında (≤30 karakter) en az 3 aday önerilir. Her adayın
@@ -1162,6 +1162,26 @@
    her seferinde tek değişiklik, Bölüm 14.4'teki funnel event'leri ve
    D1/D7/D30 bağlılığıyla değerlendirilir. Deneyler ve sonuçları
    `docs/ANALYTICS.md`'ye yazılır.
+11. ANALİTİK İZNİ: "her şeyi izle" (Bölüm 14.4) ancak kişi izlenebilir
+   olduktan sonra başlar. AEA, Birleşik Krallık, İsviçre, Türkiye ve yasası
+   bunu isteyen her pazarda kullanım analitiği, reklam olsun olmasın, önce
+   "evet" ister:
+   - Toplama, build'de kapalıdır (Android manifest'inde
+     `firebase_analytics_collection_enabled` = false, Info.plist'te
+     `FIREBASE_ANALYTICS_COLLECTION_ENABLED` = NO); "evet"ten sonra, izin
+     gerekmeyen yerde ise hemen kodda açılır.
+   - Reklam varsa önce UMP formu (Bölüm 8.3) gelir ve cevabı `setConsent`
+     ile aktarılır. Reklam yoksa uygulama onboarding'de kendi kısa ekranını
+     gösterir: ne, neden ölçülüyor; "Kabul et" ve "Reddet" eşit
+     görünürlükte, hiçbir şey önceden seçili değil.
+   - Cevap, tarihi ve metin sürümüyle saklanır, Ayarlar'dan her an
+     değiştirilebilir ve "hayır" kişiye hiçbir özellik kaybettirmez.
+   - "Evet"ten önce hiçbir event, kullanıcı özelliği ya da kullanıcı id'si
+     gönderilmez. Kullanıcı id'si olmayan çökme raporları, gizlilik
+     politikası bunu yazıyorsa baştan çalışabilir; kullanıcı id'si (Bölüm
+     14.3) izne bağlıdır.
+   - Pazarlar ve metin hukuki bir karardır: Claude önerir, kullanıcı onay
+     turunda onaylar.
 
 ## 15. Test, Git, Repo ve Sürümleme Kuralları (KESİN)
 
@@ -1450,17 +1470,20 @@
       cevapları ve varsayılanları docs/PRODUCT.md ve docs/DECISIONS.md'ye
       yaz, CLAUDE.md'yi güncelle
    3) Seçilen yığın için araç (MCP/CLI) kontrolü yap — bkz. Bölüm 17.0.1
-   4) Monorepo iskeletini yalnızca seçilen uygulamalarla kur (Bölüm 15.4 —
-      `assets/repo/`) ve GitHub private reposunu bağla (Bölüm 15.10)
+   4) Monorepo iskeletini kur (Bölüm 15.4 — `assets/repo/`): release
+      script'leri, workflow'lar, ayarlar ve dokümanlar. Henüz hiçbir uygulama
+      oluşturulmaz; çünkü `flutter create`, Firebase ve mağazalar onaylı
+      paket adını ister
    5) Araştır, sonra TEK onay turu: ad ve paket adı, ASO kelimeleri,
       reklam ve push planları, SEO kelimeleri (her biri yalnızca ilgiliyse),
       bağımlılık grafiğiyle faz planı, Claude'un kullanıcı adına verdiği
       kararlar ve kurulum paketi (Bölüm 16.7, 17.8); "soru sorulmasın"
       modunda store hesapları ve Claude Design canvas'ı da (Bölüm 17.7)
    6) Onaylanan planı PLAN.md indeksi + her biri test matrisli (Bölüm 19)
-      docs/plan/phase-XX dosyaları olarak yaz; kurulum paketini uygula ve
-      yalnızca gerçekten kullanıcının olan işler için kayıt aç (Bölüm
-      16.6–16.8); commit'le (Bölüm 17.3.3)
+      docs/plan/phase-XX dosyaları olarak yaz; kurulum paketini private
+      GitHub reposundan (Bölüm 15.10) başlayarak uygula; seçilen uygulamaları
+      onaylı ad ve paket adıyla oluştur; yalnızca gerçekten kullanıcının olan
+      işler için kayıt aç (Bölüm 16.6–16.8); commit'le (Bölüm 17.3.3)
    7) İşe başla — Claude Design seçildiyse arayüz fazları ancak tasarım
       onayından sonra başlar (Bölüm 3.6)
    Bu sıra, session erken kesilse bile kuralların kalıcı olmasını garanti
@@ -1761,7 +1784,8 @@
    ve Crashlytics'in iki platformda doğrulandığı temel altyapı fazı (Bölüm
    14.1), seçilen tüm diller için i18n iskeleti, tasarım token'larından
    tema, router, hata yönetimi ve zorunlu güncelleme (Bölüm 4.4); yasal
-   sayfalar (Bölüm 6.5); gizlilik beyanları ve privacy manifest (Bölüm
+   sayfalar (Bölüm 6.5); gizlilik beyanları, analitik izni
+   (Bölüm 14.11) ve privacy manifest (Bölüm
    8.9); hesap varsa hesap silme (Bölüm 5.5); her dil için store
    listeleri, ekran görüntüleri ve release otomasyonu (Bölüm 11, 12); store
    formları ve çalışan bir inceleme erişimi (Bölüm 8.15); davranış içeren her

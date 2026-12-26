@@ -60,6 +60,7 @@
 | Bir kez reddedildi, kalıcı reddedildi | uygulama çalışır, Ayarlar yolu sunulur, tekrar tekrar sorulmaz | negatif |
 | Uygulama arka plandayken Ayarlar'dan geri alındı | sonraki kullanımda doğru ele alınır | edge |
 | Sınırlı fotoğraf erişimi, yaklaşık konum | özellik eldeki izinle çalışır | edge |
+| Analitik reddedildi ya da soru henüz cevaplanmadı | hiçbir event ve kullanıcı id'si gönderilmez, her özellik çalışır | negatif |
 
 ### Satın alma
 | Durum | Beklenen sonuç | Tür |

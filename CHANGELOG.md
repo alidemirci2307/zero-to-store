@@ -6,6 +6,7 @@ The version in `.claude-plugin/plugin.json` is what users receive on update — 
 
 ## [Unreleased]
 ### Added
+- **Analytics consent** (rules Section 14.11): usage analytics is off until the person says yes in markets whose law asks for it, also in apps without ads.
 - **Keys without showing them** (rules Section 16.8, `hub/SECRETS.md`): the new `hub/secret.mjs` takes a key from a CLI, a fresh download, the console's Copy button or a local generator and puts it into an env file, a target file, a command or GitHub Secrets. It prints only facts ("saved, format ok"), masks the value in command output and refuses masked previews, wrong formats, the same value in two fields, stale clipboards and targets git would commit. Recipes for every service of the stack. The skeleton's `.claude/settings.json` blocks Claude from reading the inbox, `.env` and key files.
 - **Edge and negative tests** (rules Section 19): every phase has a test matrix written before the code, with a catalog of situations (`TESTING.template.md`, EN + TR) and a ready access-rule test for database tables (`rls_test.sql.template`). `node hub/server.mjs --status` fails when a finished phase has no edge or negative case, or a case without an existing test; the phase view shows the counts.
 - **Test gate in releases:** `release.sh` runs `flutter analyze` and `flutter test` (web and panel: lint and test) before it changes or uploads anything. CI also tests the database rules and Edge Functions.
@@ -23,6 +24,8 @@ The version in `.claude-plugin/plugin.json` is what users receive on update — 
 - Hostinger deploys use an SSH deploy key instead of an FTP password. GitHub Actions are current (Node 24) and third-party ones are pinned to a commit; pnpm 12.
 - App Store screenshots are also rendered in 1206×2622, the size App Store Connect now requires.
 ### Fixed
+- The kickoff created the apps before the package name was approved. Now the repo skeleton comes first and the apps after the approval round.
+- The Project Hub did not start on Node 18 and early Node 20.
 - The rules suggested `--dart-define` for secrets. Values compiled into an app can be read by anyone; only public values go in that way now.
 - `check_metadata` counted all device sizes of a language as one set, so a second iOS size stopped the release.
 - The Supabase keep-alive accepted 401 and 404 as success, although the project would still be paused.

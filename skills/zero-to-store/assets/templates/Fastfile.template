@@ -40,7 +40,7 @@ PLAY_ROLLOUT     = (ENV["PLAY_ROLLOUT"] || "0.2").to_f # production staged rollo
 # Key: canonical language (release_notes file name). New language = add here + metadata + screenshots.
 LOCALES = {
   "en" => { android: "en-US", ios: "en-US" },
-  "tr" => { android: "tr-TR", ios: "tr" },
+  # one line per app language, e.g. "tr" => { android: "tr-TR", ios: "tr" } (same as the ARB files)
 }.freeze
 CFG = { root: ROOT, locales: LOCALES, default_lang: LOCALES.keys.first }.freeze
 

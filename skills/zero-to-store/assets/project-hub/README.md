@@ -33,6 +33,7 @@ node hub/secret.mjs           # get a key and put it in place without showing it
 ```
 hub/
 ├── server.mjs, secret.mjs, lib/, public/   # the tools — DO NOT MODIFY (copied from the skill)
+├── package.json                  # tells Node that public/*.js are modules; needed by Node 18 and 20
 ├── README.md, SECRETS.md         # guides for Claude
 ├── config.json                   # project name, port; "backup": [extra paths for the encrypted backup]
 ├── strings.json                  # only for a language other than English and Turkish: the page's texts

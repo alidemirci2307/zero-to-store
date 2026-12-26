@@ -17,7 +17,7 @@ render.mjs  ──>  fastlane/screenshots/<ios-locale>/NN_<target>.jpg
 | Skill file | Location in the project |
 |---|---|
 | `capture.sh`, `render.mjs`, `frame.css`, `screenshots.config.json` | `tool/store_screenshots/` |
-| `store_screenshots_test.dart.template` | `integration_test/store_screenshots_test.dart` (fill in `{{PAKET_ADI}}`) |
+| `store_screenshots_test.dart.template` | `integration_test/store_screenshots_test.dart` (fill in `{{PACKAGE_NAME}}`) |
 | `integration_test_driver.dart.template` | `test_driver/integration_test.dart` |
 
 `pubspec.yaml` → `dev_dependencies: integration_test: { sdk: flutter }`.

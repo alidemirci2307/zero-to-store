@@ -25,8 +25,8 @@ Apply the zero-to-store skill:
       its default and is shown later under "Decided for you"; answers →
       docs/PRODUCT.md + docs/DECISIONS.md
    3) Tool check for the chosen stack (Section 17.0.1)
-   4) Monorepo skeleton with the chosen apps only, with
-      `.claude/settings.json`, docs/STORE_FACTS.md and docs/TESTING.md
+   4) Monorepo skeleton (no app yet: the package name is approved in step 5),
+      with `.claude/settings.json`, docs/STORE_FACTS.md and docs/TESTING.md
       (Section 15.4)
    5) Research, then ONE approval round: name and package name, ASO
       keywords, ad/push plans and SEO keywords when relevant, the phase plan
@@ -36,8 +36,8 @@ Apply the zero-to-store skill:
       yes for everything you will create in the user's accounts, keys
       included (Section 16.7); with "no questions" also the store accounts
       and the design
-   6) Write PLAN.md + docs/plan/phase-XX files; carry out the setup batch
-      yourself (CLI, MCP, Chrome MCP) and move every key with
+   6) Write PLAN.md + docs/plan/phase-XX files; create the chosen apps with
+      the approved name and package name; carry out the setup batch yourself (CLI, MCP, Chrome MCP) and move every key with
       `hub/secret.mjs` without seeing or requesting it (Section 16.8,
       hub/SECRETS.md); only sign-ins, payments, verifications, contracts and
       facts only the user knows become their records; commit

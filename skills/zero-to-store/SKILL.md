@@ -3,7 +3,7 @@ name: zero-to-store
 description: Kickoff standard that takes a MOBILE app idea from zero to the App Store and Google Play — Flutter app with your choice of backend (Supabase Cloud, self-hosted Supabase, Firebase, your own API or none), optional React admin panel and website, designed in Claude Design before it is coded, with enforced clean architecture, edge and negative tests, ASO/SEO, store-policy and release automation. Use it when the user wants to start a mobile app or a product with a mobile app ("let's build an app", "app idea", "start a Flutter app", "kickoff", or in Turkish "uygulama yapalım", "uygulama fikrim var", "mobil proje kur"), when a new project turns out to need an iOS or Android app, or when they want these rules in an existing Flutter project. Not for projects without a mobile app: websites, APIs, scripts, desktop software or games made with a game engine.
 license: MIT
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
   repository: "https://github.com/alidemirci2307/zero-to-store"
 ---
 

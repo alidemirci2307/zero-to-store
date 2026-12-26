@@ -38,10 +38,11 @@
 <!-- RULES Bölüm 19: koddan ÖNCE, docs/TESTING.md kataloğundan yazılır.
 Tür: normal, edge (geçerli ama uç) ya da negatif (çalışmamalı ya da ters gidiyor). Her özellikte
 üçü de vardır; edge + negatif satırlar normallerden fazladır.
-Test: backtick içinde test dosyası ya da "elle: neden otomatikleştirilemiyor".
+Test: `test dosyası` → testin adı ya da "elle: neden otomatikleştirilemiyor". Hub dosyanın içine
+bakar: boş, atlanan ya da olmayan test sayılmaz.
 Faz yeni bir davranış eklemiyorsa tablo yerine "yok — gerekçe" yazılır.
 Örnek:
-| T4 | negatif | kaydetme isteği zaman aşımına uğrar | çevrilmiş hata, çift kayıt yok, tekrar dene çalışır | `apps/mobile/test/features/profile/save_test.dart` | -->
+| T4 | negatif | kaydetme isteği zaman aşımına uğrar | çevrilmiş hata, çift kayıt yok, tekrar dene çalışır | `apps/mobile/test/features/profile/save_test.dart` → a timeout saves nothing twice | -->
 | # | Tür | Durum | Beklenen sonuç | Test |
 |---|---|---|---|---|
 | T1 | normal | ... | ... | ... |

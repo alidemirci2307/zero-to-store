@@ -60,7 +60,8 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze
-      - run: flutter test --test-randomize-ordering-seed random # finds tests that depend on each other
+      - run: flutter test --coverage --test-randomize-ordering-seed random # finds tests that depend on each other
+      - run: node ../../scripts/check-coverage.mjs .
 
   # Access rules and Edge Functions: the negative tests that matter most (RULES.md Section 19.5)
   supabase:
@@ -95,7 +96,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter ./apps/panel run --if-present lint
-      - run: pnpm --filter ./apps/panel run --if-present test
+      - run: pnpm --filter ./apps/panel run test # no --if-present: an app without tests must fail
+      - run: node scripts/check-coverage.mjs apps/panel
       - run: pnpm --filter ./apps/panel build
 
   web:
@@ -111,5 +113,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter ./apps/web run --if-present lint
-      - run: pnpm --filter ./apps/web run --if-present test
+      - run: pnpm --filter ./apps/web run test
+      - run: node scripts/check-coverage.mjs apps/web
       - run: pnpm --filter ./apps/web build

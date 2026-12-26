@@ -3,6 +3,7 @@
 // Expected format: assets/templates/PLAN.template.md and PHASE.template.md.
 import fs from "node:fs";
 import path from "node:path";
+import { checkCases, readTestFile } from "./test-files.mjs";
 
 // The words are read in English and Turkish (templates exist in both). In any other language the
 // texts are translated but these words stay English; a translated table is still read by its shape.
@@ -36,7 +37,7 @@ function sectionText(md, heading) {
 }
 
 // "## Test Matrix" of a phase file: | # | Type | Situation | Expected result | Test |
-// (RULES.md Section 19). Test = `path/to/test` in backticks, or "manual: why" / "elle: neden".
+// (RULES.md Section 19). Test = `path/to/test` → name of the test, or "manual: why" / "elle: neden".
 // Returns null when the phase has no such section (phases written before Section 19).
 // A matrix under a translated heading is found by its shape: five columns, first "#", rows T1, T2, …
 function matrixByShape(md) {
@@ -47,22 +48,28 @@ function matrixByShape(md) {
   return lines.slice(at, end < 0 ? undefined : end).join("\n");
 }
 
-export function readMatrix(md, fileExists) {
+// readFile: path -> text of the test file, or null when it does not exist
+export function readMatrix(md, readFile) {
   const text = (sectionText(md, HEADINGS.tests) ?? matrixByShape(md))?.replace(/<!--[\s\S]*?-->/g, "");
   if (text == null) return null;
-  const result = { none: false, happy: 0, edge: 0, negative: 0, manual: 0, untested: [], missing: [], badType: [] };
+  const result = { none: false, happy: 0, edge: 0, negative: 0, manual: 0, untested: [], badType: [] };
+  const cases = [];
   const rows = text.split("\n").filter((l) => l.trim().startsWith("|")).slice(2).map(splitRow);
   for (const [id = "?", type = "", situation = "", , test = ""] of rows) {
     if (!situation || /^(\.{3}|…)$/.test(situation)) continue; // an unfilled template row proves nothing
     const kind = CASE_TYPES.find(([re]) => re.test(type))?.[1];
     if (kind) result[kind]++; else result.badType.push(id);
-    const files = [...test.matchAll(/`([^`]+)`/g)].map((m) => m[1].split(/\s+→|::|#/)[0].trim());
+    // `file` → name, or `file → name`; several files in one row are possible
+    const files = [...test.matchAll(/`([^`]+)`(?:\s*(?:→|->)\s*([^`]+))?/g)].map(([, code, after]) => {
+      const [file, inside] = code.split(/\s*(?:→|->|::)\s*/);
+      return { id, file: file.trim(), name: (inside ?? after ?? "").trim().replace(/^["'“”]|["'“”,;]+$/g, "") };
+    });
     if (/^(manual|elle)\s*:\s*\S/i.test(test)) result.manual++;
     else if (!files.length) result.untested.push(id);
-    else result.missing.push(...files.filter((f) => !fileExists(f)));
+    else cases.push(...files);
   }
   result.none = !rows.length && /^\s*(?:[-*]\s*)?(none|yok)\s*[—–:-]\s*\S/im.test(text); // needs a reason
-  return result;
+  return { ...result, ...checkCases(cases, readFile) };
 }
 
 export function createPlan({ root }) {
@@ -76,7 +83,7 @@ export function createPlan({ root }) {
     const crit = sectionText(md, HEADINGS.criteria) ?? md;
     return {
       markdown: md,
-      tests: readMatrix(md, (f) => fs.existsSync(path.resolve(root, f))),
+      tests: readMatrix(md, (f) => readTestFile(path.resolve(root, f))),
       criteria: {
         done: (crit.match(/^\s*[-*]\s+\[x\]/gim) ?? []).length,
         total: (crit.match(/^\s*[-*]\s+\[[ x]\]/gim) ?? []).length,

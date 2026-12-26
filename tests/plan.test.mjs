@@ -3,14 +3,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { createPlan, parseDuration, readMatrix } from "../skills/zero-to-store/assets/project-hub/lib/plan.mjs";
+import { inspect } from "../skills/zero-to-store/assets/project-hub/lib/test-files.mjs";
 import { project, read, write, SKILL } from "./helpers.mjs";
 
+const DART = "test('empty list', () {});\ntest('two', () {});\ntest('three', () {});\ntest('four', () {});\n";
 const HEAD = { en: "## Test Matrix\n| # | Type | Situation | Expected result | Test |\n|---|---|---|---|---|\n", tr: "## Test Matrisi\n| # | Tür | Durum | Beklenen sonuç | Test |\n|---|---|---|---|---|\n" };
-const matrix = (rows, { lang = "en", files = ["a_test.dart"] } = {}) => readMatrix(`# Phase\n${HEAD[lang]}${rows.map((r) => `| ${r.join(" | ")} |`).join("\n")}\n\n## Next\n| x | negative | not a case | - | |`, (f) => files.includes(f));
+const matrix = (rows, { lang = "en", files = ["a_test.dart"] } = {}) => readMatrix(`# Phase\n${HEAD[lang]}${rows.map((r) => `| ${r.join(" | ")} |`).join("\n")}\n\n## Next\n| x | negative | not a case | - | |`, (f) => (files.includes(f) ? DART : null));
 const FULL = [["T1", "happy", "a", "b", "`a_test.dart`"], ["T2", "edge", "a", "b", "`a_test.dart` → empty list"], ["T3", "negative", "a", "b", "manual: needs a real device"]];
 
 test("matrix counts types, files and manual cases, and stops at the next heading", () => {
-  assert.deepEqual(matrix(FULL), { none: false, happy: 1, edge: 1, negative: 1, manual: 1, untested: [], missing: [], badType: [] });
+  assert.deepEqual(matrix(FULL), { none: false, happy: 1, edge: 1, negative: 1, manual: 1, untested: [], badType: [], missing: [], empty: [], skipped: [], unknownName: [], tooFew: [] });
 });
 
 test("Turkish matrix: normal, edge/sınır/uç, negatif and `elle:`", () => {
@@ -32,18 +34,18 @@ test("negative: missing file, no test, unknown type and `manual:` without a reas
 });
 
 test("`none` needs a reason; no section gives null", () => {
-  const none = (body) => readMatrix(`## Test Matrix\n${body}\n`, () => true);
+  const none = (body) => readMatrix(`## Test Matrix\n${body}\n`, () => DART);
   assert.equal(none("none — store texts only, no code").none, true);
   assert.equal(none("- yok: yalnızca metin").none, true);
   assert.equal(none("none").none, false);
-  assert.equal(readMatrix("# Phase\n", () => true), null);
+  assert.equal(readMatrix("# Phase\n", () => DART), null);
 });
 
-function withPhase(t, status, body) {
+function withPhase(t, status, body, code = DART) {
   const p = project(t);
   write(path.join(p.root, "PLAN.md"), `# Plan\n\n| # | Phase | Status | Depends | Group | Estimate | Start | End | Duration | File |\n|---|---|---|---|---|---|---|---|---|---|\n| 01 | Auth | ${status} | — | G1 | 2h | | | | [phase-01](docs/plan/phase-01-auth.md) |\n`);
   write(path.join(p.root, "docs/plan/phase-01-auth.md"), `# Phase 01\n\n${body}\n`);
-  write(path.join(p.root, "a_test.dart"), "");
+  write(path.join(p.root, "a_test.dart"), code);
   return p.status();
 }
 const table = (rows) => HEAD.en + rows.map((r) => `| ${r.join(" | ")} |`).join("\n");
@@ -68,6 +70,37 @@ test("negative: done with an untested case or a missing test file fails", (t) =>
   assert.match(s.out, /test file not found: nope_test.dart/);
 });
 
+test("negative: an empty, commented-out, skipped or wrongly named test does not count as done", (t) => {
+  const run = (code, rows = FULL) => withPhase(t, "[x] 2026-12-26", table(rows), code);
+  const fails = (s, re) => { assert.equal(s.code, 1, s.out); assert.match(s.out, re); };
+  fails(run(""), /no test inside: a_test\.dart/);
+  fails(run("void main() {}\n// test('empty list', () {});\n"), /no test inside/);
+  fails(run("test('empty list', () {}, skip: 'later');\ntest('b', () {});"), /skipped or "only" tests in/);
+  fails(run("test('something else', () {});\ntest('b', () {});"), /no test with this name in the file: T2 "empty list"/);
+  const unnamed = FULL.map(([id, type]) => [id, type, "a", "b", "`a_test.dart`"]);
+  fails(run("test('one', () {});", unnamed), /fewer tests than cases.*a_test\.dart \(1 for 3 cases\)/);
+  assert.equal(run("test('one', () {});\ntestWidgets('two', (t) async {});\ntest('three', () {}, skip: false);", unnamed).code, 0);
+});
+
+test("negative: a phase with open done criteria is not done", (t) => {
+  const s = withPhase(t, "[x] 2026-12-26", `${table(FULL)}\n\n## Done Criteria\n- [x] a\n- [ ] b\n`);
+  assert.equal(s.code, 1);
+  assert.match(s.out, /01: marked done, but 1 of 2 done criteria are not ticked/);
+  assert.equal(withPhase(t, "[~]", `${table(FULL)}\n\n## Done Criteria\n- [ ] b\n`).code, 0);
+});
+
+test("tests are recognized in JavaScript, Deno and pgTAP files; `only` hides the others", () => {
+  assert.deepEqual(inspect("a.test.ts", "it.each([1])('a', () => {});\nit(`b`, () => {});"), { count: 2, skipped: false });
+  assert.deepEqual(inspect("a.test.tsx", "describe('x', () => { it.only('a', () => {}); it('b', () => {}); });").skipped, true);
+  assert.equal(inspect("fn_test.ts", 'Deno.test("401 without a token", async () => {});').count, 1);
+  assert.deepEqual(inspect("rls.sql", "select plan(2);\n-- select ok(true);\nselect is_empty($$ select 1 $$, 'other user');\nselect throws_ok('x');\nselect * from finish();"), { count: 2, skipped: false });
+  assert.equal(inspect("a_test.dart", "test('page 2', () => repo.list(skip: 20, only: x));").skipped, false); // paging, not a skipped test
+  assert.equal(inspect("a_test.dart", "test('a', () {}, skip: kIsWeb);").skipped, true);
+  assert.equal(inspect("flow.yaml", "- tapOn: Save").count, Infinity);
+  assert.equal(inspect("flow.yaml", " \n").count, 0);
+  assert.equal(inspect("a.test.ts", "/regex/.test('x'); obj.it('y'); submit('z');").count, 0);
+});
+
 test("edge: an open phase only gets a reminder; an old finished phase without a matrix is left alone", (t) => {
   const todo = withPhase(t, "[ ]", "text");
   assert.equal(todo.code, 0);
@@ -81,7 +114,7 @@ test("edge: an open phase only gets a reminder; an old finished phase without a 
 
 test("the shipped phase templates have a matrix that counts as unfilled (EN + TR)", () => {
   for (const f of ["PHASE.template.md", "tr/PHASE.template.md"]) {
-    const m = readMatrix(read(path.join(SKILL, "assets/templates", f)), () => true);
+    const m = readMatrix(read(path.join(SKILL, "assets/templates", f)), () => DART);
     assert.ok(m, `${f} has no matrix`);
     assert.deepEqual([m.happy + m.edge + m.negative, m.none, m.badType], [0, false, []], f);
   }
@@ -103,7 +136,7 @@ function translated(t, cases) {
   write(path.join(p.root, "PLAN.md"), `# Plan\n\n${SPANISH}`);
   write(path.join(p.root, "docs/plan/phase-01.md"), `# Fase 01\n\n## Matriz de pruebas\n${cases}\n## Criterios\n- [x] a\n- [ ] b\n`);
   write(path.join(p.root, "docs/plan/phase-02.md"), "# Fase 02\n");
-  write(path.join(p.root, "a_test.dart"), "");
+  write(path.join(p.root, "a_test.dart"), DART);
   return p;
 }
 

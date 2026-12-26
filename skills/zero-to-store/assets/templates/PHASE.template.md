@@ -38,10 +38,11 @@
 <!-- RULES Section 19: written BEFORE the code, from the catalog in docs/TESTING.md.
 Type: happy, edge (valid but extreme) or negative (must not work, or goes wrong). Every feature
 has all three; edge + negative rows outnumber the happy ones.
-Test: the test file in backticks, or "manual: why it cannot be automated".
+Test: `test file` → the name of the test, or "manual: why it cannot be automated". The hub looks
+inside the file: an empty, skipped or missing test does not count.
 If the phase adds no behavior, replace the table with "none — the reason".
 Example:
-| T4 | negative | the save request times out | translated error, nothing saved twice, retry works | `apps/mobile/test/features/profile/save_test.dart` | -->
+| T4 | negative | the save request times out | translated error, nothing saved twice, retry works | `apps/mobile/test/features/profile/save_test.dart` → a timeout saves nothing twice | -->
 | # | Type | Situation | Expected result | Test |
 |---|---|---|---|---|
 | T1 | happy | ... | ... | ... |

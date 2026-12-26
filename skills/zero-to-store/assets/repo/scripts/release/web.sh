@@ -22,10 +22,11 @@ tag_exists "$TAG" && die "$TAG already exists"
 info "$APP $CURRENT -> $NEW: architecture, lint, test and build check"
 node "$ROOT/scripts/check-architecture.mjs" "$DIR" || die "architecture rules are broken (RULES.md Section 2) — version and tag were not created"
 node -e 'process.exit(require(process.argv[1]).scripts?.test ? 0 : 1)' "$DIR/package.json" ||
-  info "WARNING: apps/$APP has no test script (RULES.md Section 19)"
+  die "apps/$APP has no test script (RULES.md Section 19.9) — version and tag were not created"
 for step in lint test; do
   (cd "$ROOT" && pnpm --filter "./apps/$APP" run --if-present "$step") || die "$step failed — version and tag were not created"
 done
+node "$ROOT/scripts/check-coverage.mjs" "$DIR" || die "too little is tested (RULES.md Section 19.11) — version and tag were not created"
 (cd "$ROOT" && pnpm --filter "./apps/$APP" build) || die "build failed — version and tag were not created"
 
 node -e '

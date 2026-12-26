@@ -21,7 +21,13 @@ export function matrixProblems(phase) {
   if (!t.negative) out.push("no negative case");
   if (t.badType.length) out.push(`type must be happy, edge or negative: ${list(t.badType)}`);
   if (done && t.untested.length) out.push(`cases without a test: ${list(t.untested)}`);
-  if (done && t.missing.length) out.push(`test file not found: ${list(t.missing)}`);
+  if (done) {
+    if (t.missing.length) out.push(`test file not found: ${list(t.missing)}`);
+    if (t.empty.length) out.push(`no test inside: ${list(t.empty)}`);
+    if (t.skipped.length) out.push(`skipped or "only" tests in: ${list(t.skipped)}`);
+    if (t.unknownName.length) out.push(`no test with this name in the file: ${list(t.unknownName)}`);
+    if (t.tooFew.length) out.push(`fewer tests than cases, write "\`file\` → test name" in the matrix: ${list(t.tooFew)}`);
+  }
   return out.map((text) => [text, done]);
 }
 
@@ -62,6 +68,7 @@ export function printStatus({ project, live, plan, needs, ops, vault, root }) {
     for (const f of p.phases.filter((x) => x.badStatus)) { bad++; console.log(`  ! ${f.no}: unknown status ${f.badStatus}, counted as not started: use [ ], [~], [x] or [cancelled]`); }
     const old = p.phases.filter((f) => f.status === "done" && f.markdown && !f.tests).map((f) => f.no);
     if (old.length) console.log(`  ! ${old.join(", ")}: finished without a Test Matrix (right only for phases finished before RULES Section 19 existed)`);
+    for (const f of p.phases.filter((x) => x.status === "done" && x.criteria?.done < x.criteria?.total)) { bad++; console.log(`  ! ${f.no}: marked done, but ${f.criteria.total - f.criteria.done} of ${f.criteria.total} done criteria are not ticked`); }
     for (const f of p.phases) for (const [text, isError] of matrixProblems(f)) { if (isError) bad++; console.log(`  ! ${f.no}: ${isError ? "marked done, but " : ""}${text}`); }
   } else {
     console.log("\nPLAN: PLAN.md not found");

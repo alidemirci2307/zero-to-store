@@ -2104,11 +2104,20 @@
    becomes a row in `docs/TESTING.md`, so the next feature is checked for it
    too.
 9. Gates: `node hub/server.mjs --status` fails when a finished phase has no
-   edge or no negative case, or a case without an existing test. CI runs all
-   tests on every push. `release.sh` runs analyze and tests first and builds
-   nothing when they fail; there is no switch to skip this.
+   edge or no negative case, an unticked done criterion, or a case whose test
+   is missing, empty, skipped or not in the named file. CI runs all tests on
+   every push. `release.sh` runs the architecture check, analyze, the tests
+   and the coverage check first and builds nothing when one fails; a web app
+   without tests is not released. There is no switch to skip this.
 10. The phase summary names the numbers (Section 17.3.4), and a found bug is
    good news: it is reported with its test, not hidden.
+11. Coverage shows what no test touches; it does not prove that tests are
+   good. `scripts/check-coverage.mjs` asks for at least 90 % of the lines in
+   `domain/`, 80 % in `data/` and 60 % in `presentation/`, and lists files
+   that no test loads. The numbers may be raised, never lowered to pass. A
+   test without a real expectation, written only for the number, is not
+   allowed. The legal-only site needs a small test too: every page exists,
+   every link works, no placeholder is left.
 
 ## 20. Security Baseline (MANDATORY)
 

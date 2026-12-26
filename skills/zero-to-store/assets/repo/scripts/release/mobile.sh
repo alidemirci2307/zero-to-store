@@ -52,10 +52,11 @@ bundle exec fastlane verify_accounts platform:"$PLATFORM" # is it the CORRECT ac
 
 if [[ "$TRACK" != "promote" ]]; then
   command -v flutter >/dev/null || die "flutter not found"
-  info "Test gate: architecture check + flutter analyze + flutter test"
+  info "Test gate: architecture, analyze, tests, coverage"
   node "$ROOT/scripts/check-architecture.mjs" "$APP_DIR" || die "architecture rules are broken (RULES.md Section 2) — nothing was changed"
   flutter analyze || die "flutter analyze reports problems — nothing was changed"
-  flutter test || die "tests failed — nothing was changed"
+  flutter test --coverage || die "tests failed — nothing was changed"
+  node "$ROOT/scripts/check-coverage.mjs" "$APP_DIR" || die "too little is tested (RULES.md Section 19.11) — nothing was changed"
 fi
 
 info "$CURRENT -> $NEW_NAME+$NEW_CODE ($PLATFORM/$TRACK)"

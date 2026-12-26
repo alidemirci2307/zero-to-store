@@ -157,10 +157,27 @@ describe("release.sh", { concurrency: 6 }, () => {
     assert.deepEqual(await r.originTags(), ["panel/v0.4.0"]);
   });
 
-  it("edge: a panel without a test script gets a visible warning", async (t) => {
+  it("negative: a panel without a test script is not released", async (t) => {
     const r = await repo(t);
     r.edit("apps/panel/package.json", JSON.stringify({ name: "panel", version: "0.3.1", scripts: { build: "x" } }));
     await r.git("commit", "-qam", "no tests");
-    assert.match((await r.release(["panel"])).out, /WARNING: apps\/panel has no test script/);
+    const { code, out } = await r.release(["panel"]);
+    assert.equal(code, 1);
+    assert.match(out, /apps\/panel has no test script/);
+    assert.deepEqual(await r.originTags(), []);
+  });
+
+  it("negative: code without tests stops the release, code with tests passes", async (t) => {
+    const r = await repo(t);
+    r.edit("apps/mobile/lib/features/pay/domain/a.dart", "int a() {\n  return 1;\n}\n");
+    await r.git("add", "-A");
+    await r.git("commit", "-q", "-m", "a");
+    await r.git("push", "-q", "origin", "main");
+    const { code, out } = await r.release(["mobile", "all", "internal"]);
+    assert.equal(code, 1);
+    assert.match(out, /too little is tested/);
+    await untouched(r);
+    r.edit("apps/mobile/coverage/lcov.info", "SF:lib/features/pay/domain/a.dart\nDA:2,1\nend_of_record\n");
+    assert.equal((await r.release(["mobile", "all", "internal"])).code, 0);
   });
 });

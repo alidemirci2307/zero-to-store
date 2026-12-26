@@ -2059,13 +2059,23 @@
 8. Her hata, onu yeniden üreten bir testle başlar ve hatanın sınıfı
    `docs/TESTING.md`'de bir satır olur; böylece sonraki özellik de ona karşı
    denetlenir.
-9. Kapılar: biten bir fazda edge ya da negatif durum yoksa ya da bir durumun
-   var olan bir testi yoksa `node hub/server.mjs --status` hata verir. CI
-   her push'ta tüm testleri çalıştırır. `release.sh` önce analyze ve testleri
-   çalıştırır, geçmezlerse hiçbir şey derlemez; bunu atlatan bir seçenek
-   yoktur.
+9. Kapılar: biten bir fazda edge ya da negatif durum yoksa, işaretlenmemiş
+   bir bitti kriteri varsa ya da bir durumun testi yoksa, boşsa, atlanıyorsa
+   ya da yazılan dosyada değilse `node hub/server.mjs --status` hata verir.
+   CI her push'ta tüm testleri çalıştırır. `release.sh` önce mimari
+   denetimini, analyze'ı, testleri ve kapsam denetimini çalıştırır, biri
+   geçmezse hiçbir şey derlemez; testi olmayan web uygulaması yayınlanmaz.
+   Bunu atlatan bir seçenek yoktur.
 10. Faz özeti sayıları yazar (Bölüm 17.3.4) ve bulunan hata iyi haberdir:
    gizlenmez, testiyle birlikte bildirilir.
+11. Kapsam (coverage), hiçbir testin dokunmadığı yeri gösterir; testlerin iyi
+   olduğunu kanıtlamaz. `scripts/check-coverage.mjs` satırların `domain/`
+   içinde en az %90'ını, `data/` içinde %80'ini, `presentation/` içinde
+   %60'ını ister ve hiçbir testin yüklemediği dosyaları listeler. Sayılar
+   yükseltilebilir, geçmek için asla düşürülmez. Yalnızca sayı için yazılan,
+   gerçek bir beklentisi olmayan test yasaktır. Yalnızca yasal sayfalardan
+   oluşan site de küçük bir test ister: her sayfa var, her link çalışıyor,
+   yer tutucu kalmamış.
 
 ## 20. Güvenlik Temeli (KESİN)
 

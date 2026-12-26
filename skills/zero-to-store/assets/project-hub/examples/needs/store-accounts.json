@@ -10,8 +10,8 @@
     "01",
     "09"
   ],
-  "summary": "Claude reads which Google Play and Apple developer accounts are signed in; you confirm them once, in the approval round.",
-  "why": "If you have more than one account (personal/company), creating or publishing an app in the wrong one cannot be undone; the package name gets locked to that account. Claude performs **no store action** until this record is processed, and before every action it verifies that the active account matches it.",
+  "summary": "Claude reads which Google Play and Apple developer accounts you can use and asks you which one this app belongs to. It never picks one itself.",
+  "why": "If you have more than one account (personal/company), creating or publishing an app in the wrong one cannot be undone; the package name gets locked to that account. Claude performs **no store action** until you have answered. The answer goes to `docs/accounts.json`; it is checked before every store action, and a release from another account stops by itself.",
   "blocks": [
     "Phase 01 — Reserving the app name",
     "Phase 09 — Release automation"

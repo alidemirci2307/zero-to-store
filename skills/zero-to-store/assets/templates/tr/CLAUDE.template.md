@@ -62,7 +62,7 @@ Herhangi bir iş yapmadan önce ilgili bölümünü oku. Özet hatırlatma:
 - Claude yapar (CLI, MCP, Chrome — RULES Bölüm 16.7), kurulum paketine verilen tek onaydan sonra; kullanıcıya yalnızca `onlyUser` gerekçesi olan kalır
 - Anahtarlar: asla istenmez, asla görülmez; `node hub/secret.mjs` taşır (RULES Bölüm 16.8, tarifler: `hub/SECRETS.md`)
 - En son sor: bak, üret, karar ver, etrafından dolaş; ancak sonra sor (RULES Bölüm 17.13)
-- Store işlemi yalnızca docs/RELEASE.md'deki DOĞRU hesapta; çoklu hesapta önce SOR (Bölüm 12.8)
+- Store işlemi yalnızca `docs/accounts.json`'daki hesapta: her konsol işleminden önce `node scripts/accounts.mjs check play|apple …`; birden fazla hesap varsa HER ZAMAN sorulur, tahmin edilmez (Bölüm 12.8)
 - Store metinleri/görselleri desteklenen HER dilde; release öncesi `fastlane check_metadata`
 - Detay taşıyan bilgi docs/ altına yazılır, buraya sadece referans gelir
 

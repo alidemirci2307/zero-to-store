@@ -1067,26 +1067,36 @@
    - With Chrome MCP connected, Claude fills this entry itself (Section
      16.7): it reads the Play developer ID and name and the Apple team name
      and Team ID from the signed-in consoles, shows them in the chat and
-     asks the user to confirm that these are the accounts to publish from.
-     The entry is processed only after the user's yes.
-   - When a store console is opened via Chrome MCP and multiple Google
-     accounts (`/u/0`, `/u/1`…), multiple Play developer accounts or multiple
-     App Store Connect teams are visible, Claude STOPS WITHOUT DOING ANYTHING
-     and asks explicitly in the chat: "These accounts are open: …
-     Which one should I release from?" The answer is compared with the entry
-     in `docs/RELEASE.md`; if they do not match, it stops again. This is a
-     DELIBERATE EXCEPTION to the "no questions between phases" rule in
-     Section 17.7. In "no questions" mode the accounts are confirmed in the
-     approval round, and that confirmation is the user's explicit
-     instruction: later Claude works only in the account whose IDs match
-     the record exactly. If that account is not signed in or anything is
-     unclear, all store work stops and becomes a Needs Center entry while
-     the other work continues.
-   - Even if only one account is visible, the active account is verified
-     before every console operation: on Play, the developer ID in the URL
-     and the developer name on the page, and on App Store Connect the team
-     name, must match the record. If they do not match, no operation is
-     performed.
+     asks the user to confirm that these are the accounts to publish from,
+     also when only one is visible. The entry is processed only after the
+     user's yes.
+   - SEVERAL ACCOUNTS: ALWAYS ASK. One person often has rights in several
+     accounts (their own, their company's, a customer's). As soon as more
+     than one Google sign-in (`/u/0`, `/u/1`…), Play developer account or
+     Apple team is visible, Claude does NOTHING in the console and asks: all
+     accounts with name, ID, the person's role and the apps already in them,
+     and "Which one does this app belong to?" This question
+     is asked in every mode, also with "no questions" and "you decide". It is
+     a question of its own, never hidden in "approve all", and has no
+     recommended answer. Claude never concludes the account from the e-mail
+     address, the order, the last one used or the app's name.
+   - The answer is kept by a tool, not by memory: `scripts/accounts.mjs`
+     writes `docs/accounts.json`. `seen` for every visible account, `choose`
+     with the user's own words, then `check play <page address>` or `check
+     apple <Team ID>` before EVERY action that changes something in a
+     console, and once more right before what cannot be undone: creating the
+     app record, the first upload, submitting, publishing. "STOP" means stop.
+     If the right account is not signed in, all store work becomes a Needs
+     Center entry while the other work continues.
+   - Keys belong to one account as well: the Play service account is invited
+     only in the chosen developer account, and its e-mail and the Apple
+     issuer ID are recorded with `set`. `release.sh` compares them, the
+     Fastfile's and Xcode's Team ID with the record before every upload and
+     promotion, and stops on a difference or without a confirmed account.
+   - The same holds outside the stores: when Firebase, Google Cloud, AdMob,
+     RevenueCat, Supabase, Cloudflare or GitHub show several accounts,
+     organizations or teams, they go into the same question (one line per
+     service) and the same record.
    - The automation verifies too: `fastlane verify_accounts` checks that the
      `APP_IDENTIFIER` app exists in the account the API keys are bound to.
      If the app does not exist (keys of the wrong account), the release
@@ -1590,6 +1600,10 @@
      only "saved, format ok". It refuses masked previews, wrong formats, the
      same value in two fields and targets that git would commit, and it hides
      the value in the output of the commands that use it.
+   - A file that has to be downloaded (`.p8`, service account JSON, OAuth
+     client, certificate) is downloaded by Claude too, only from the
+     provider's own console and named in the setup batch. Claude waits until
+     it is complete; the tool moves it out of the downloads folder.
    - Every key is used once to prove that it works. Then the inbox is
      cleaned.
    - `.claude/settings.json` (from the skeleton) blocks reading the inbox,
@@ -1940,7 +1954,8 @@
      changing it later would cost; the setup batch (Section 16.7); the short
      list of what only the user can do; with "no questions" also the store
      accounts and the Claude Design canvas (Section 17.7). One question
-     closes it: approve all, or approve with changes.
+     closes it: approve all, or approve with changes. Several store accounts
+     are a second question next to it, answered by name (Section 12.8).
    - Never asked: what the user already said; the mandatory parts (Firebase
      Analytics + Crashlytics, i18n, tests, release automation); facts Claude
      can find out itself (free names, open domains, plan limits, account

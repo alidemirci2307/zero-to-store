@@ -122,6 +122,10 @@ summary, read the sections of the current work again.
      know, in as few records as possible: `console-sign-ins` first, then
      `store-accounts` (Section 12.8). Follow `hub/README.md` and
      `examples/needs/`.
+   - **Several store accounts: always ask, in every mode.** Record each one
+     with `scripts/accounts.mjs seen`, ask by name, `choose` with the user's
+     words, then `check` before every console action. Never guess
+     (Section 12.8). `release.sh` stops without a confirmed account.
    - Run `node hub/server.mjs --status` and leave no error.
 
    Commit.
@@ -166,7 +170,7 @@ summary, read the sections of the current work again.
 
 | Path | Goes to | Purpose |
 |---|---|---|
-| `assets/repo/` | project root | Monorepo skeleton: `release.sh` (single entry), `scripts/release/` (mobile/web release, version diff), `check-architecture.mjs`, `check-coverage.mjs`, `check-versions.mjs`, `.github/workflows/` (CI on changed apps and the database, tag-triggered deploys, Supabase keep-alive), pnpm workspace, `.gitignore`/`.gitattributes`, `.claude/settings.json` that blocks reading secret files |
+| `assets/repo/` | project root | Monorepo skeleton: `release.sh` (single entry), `scripts/release/` (mobile/web release, version diff), `check-architecture.mjs`, `check-coverage.mjs`, `check-versions.mjs`, `accounts.mjs` (wrong-account guard), `.github/workflows/` (CI on changed apps and the database, tag-triggered deploys, Supabase keep-alive), pnpm workspace, `.gitignore`/`.gitattributes`, `.claude/settings.json` that blocks reading secret files |
 | `assets/app/` | `apps/mobile/` (by `install.mjs`) | Clean-architecture starter: result and failure model, interfaces, theme tokens, router, one sample feature, and unit, widget and design tests |
 | `assets/project-hub/` | `hub/` | Dependency-free local web app (Node 24+). **Plan**: live roadmap from PLAN.md + phase files. **Needs Center**: what only the user can do, with step-by-step instructions and a form; what Claude does itself is shown separately. **`secret.mjs`**: moves keys from a CLI, a download or the clipboard to their target without showing them (recipes: `SECRETS.md`). **Operations**: SLO tiles, crash-free and rating trends, ASO ranks and daily reports from `ops/`. Guide: its `README.md` |
 | `assets/store-screenshots/` | `apps/mobile/tool/store_screenshots/` | Captures raw screens per language × device in DEMO_MODE and renders modern framed store images at exact store sizes into fastlane folders (Node + Chrome) |
@@ -219,7 +223,10 @@ When the user asks to sync or upgrade such a project:
    scripts (existing findings as exceptions, step 4 above), the newer CI.
    Keep the project's own changes; merge instead of overwriting.
 4. Run `node hub/server.mjs --status`. Open records without `onlyUser` are
-   now your own jobs: do them, or add the reason. Write a test matrix for
+   now your own jobs, also when they ask the user for a key or a file: tell
+   the user they need not do them, then do them, or add the reason. Ask for
+   the store accounts once and record them (`scripts/accounts.mjs`): without
+   them `release.sh` stops. Write a test matrix for
    open phases; finished ones stay as they are.
 5. Release files that are in git in plain form (`--status` names them): take
    over the new `.gitignore` lines, run `git rm --cached` on them (the files

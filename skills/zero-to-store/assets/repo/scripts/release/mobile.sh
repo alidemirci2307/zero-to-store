@@ -48,6 +48,7 @@ fi
 STRICT=false
 [[ "$TRACK" != "internal" ]] && STRICT=true
 bundle exec fastlane check_metadata strict:"$STRICT"
+node "$ROOT/scripts/accounts.mjs" release "$PLATFORM" || die "the store account is not confirmed or not the right one (RULES.md Section 12.8) — nothing was changed"
 bundle exec fastlane verify_accounts platform:"$PLATFORM" # is it the CORRECT account? (Section 12.8)
 
 if [[ "$TRACK" != "promote" ]]; then

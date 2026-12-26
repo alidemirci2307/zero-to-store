@@ -72,6 +72,7 @@ node hub/secret.mjs restore     # on a new computer, with the recovery key in th
 
 **Google Play upload (service account)** — `gcloud iam service-accounts create fastlane-release`, then
 `gcloud iam service-accounts keys create <temporary file> --iam-account=<e-mail>` and `file … --move`.
+Before the first click: `node scripts/accounts.mjs check play <page address>`; afterwards `… set play serviceAccount <e-mail>`.
 Without gcloud: Cloud Console → Service Accounts → Keys → JSON, then `file play-service-account json
 '<project>-*.json'`. Invite the e-mail in Play Console for this app only. Check: `fastlane
 verify_accounts platform:android`; a new permission can take up to 36 hours. If an organization policy
@@ -81,7 +82,7 @@ locally (fastlane uses it when no `json_key` is given).
 
 **App Store Connect API key** — Users and Access → Integrations → Team Keys → Generate (App Manager)
 → Download, once only → `file asc-api-key p8 'AuthKey_*.p8'`. Key ID and Issuer ID are not secret: read
-them. The first time, the Account Holder must request API access. Check: `fastlane verify_accounts
+them. Before: `node scripts/accounts.mjs check apple <Team ID>`; afterwards `… set apple issuerId <Issuer ID>`. The first time, the Account Holder must request API access. Check: `fastlane verify_accounts
 platform:ios`.
 
 **Firebase** — the app config files come from `flutterfire configure` and are not secret. Hosting deploy:

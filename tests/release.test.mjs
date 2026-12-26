@@ -10,6 +10,11 @@ import { tempDir, write, read, SKILL } from "./helpers.mjs";
 const sh = (cwd, cmd, args, env) => new Promise((resolve) => execFile(cmd, args, { cwd, env: { ...process.env, ...env } }, (e, out, err) => resolve({ code: e ? e.code ?? 1 : 0, out: out + err })));
 const CHANGELOG = "# Changelog\n\n## [Unreleased]\n### Added\n- Weekly plan\n### Fixed\n";
 
+const ACCOUNTS = {
+  play: { seen: [], chosen: { id: "1234567890123", name: "Own" }, serviceAccount: "r@own.iam", answer: "own", date: "2026-12-26" },
+  apple: { seen: [], chosen: { id: "A1B2C3D4E5", name: "Own" }, issuerId: "issuer-1", answer: "own", date: "2026-12-26" },
+};
+
 async function repo(t) {
   const base = tempDir(t, "zts proje ığüş ");
   const root = path.join(base, "work");
@@ -18,6 +23,8 @@ async function repo(t) {
   for (const n of ["gitignore", "gitattributes"]) fs.renameSync(path.join(root, n), path.join(root, `.${n}`));
   write(path.join(root, "apps/mobile/pubspec.yaml"), "name: demo\nversion: 1.2.0+7\n");
   write(path.join(root, "apps/mobile/CHANGELOG.md"), `${CHANGELOG}\n## [1.2.0] - 2026-10-01\n### Added\n- First\n`);
+  write(path.join(root, "apps/mobile/fastlane/Fastfile"), 'TEAM_ID          = "A1B2C3D4E5" # x\nASC_ISSUER_ID    = "issuer-1"\n');
+  write(path.join(root, "docs/accounts.json"), JSON.stringify(ACCOUNTS));
   write(path.join(root, "apps/panel/package.json"), JSON.stringify({ name: "panel", version: "0.3.1", scripts: { lint: "x", test: "x", build: "x" } }));
   write(path.join(root, "apps/panel/CHANGELOG.md"), CHANGELOG);
   // Fakes: every call is logged; FAIL lists the calls that must fail, e.g. "flutter test"
@@ -155,6 +162,22 @@ describe("release.sh", { concurrency: 6 }, () => {
     const ok = await r.release(["panel", "minor"]);
     assert.equal(ok.code, 0, ok.out);
     assert.deepEqual(await r.originTags(), ["panel/v0.4.0"]);
+  });
+
+  it("negative: an unconfirmed or different store account stops every mobile release, promote included", async (t) => {
+    const r = await repo(t);
+    const blocked = async (accounts, re) => {
+      r.edit("docs/accounts.json", JSON.stringify(accounts));
+      await r.git("commit", "-qam", "accounts");
+      for (const track of ["internal", "production"]) {
+        const { code, out } = await r.release(["mobile", "all", track]);
+        assert.equal(code, 1);
+        assert.match(out, re);
+      }
+    };
+    await blocked({ ...ACCOUNTS, play: { seen: [{ id: "1234567890123", name: "Own" }, { id: "9999999999999", name: "Company" }] } }, /ASK THE USER NOW: 2 play accounts/);
+    await blocked({ ...ACCOUNTS, apple: { ...ACCOUNTS.apple, chosen: { id: "ZZZZZZZZZZ", name: "Company" } } }, /TEAM_ID in the Fastfile is A1B2C3D4E5, but this project belongs to Company/);
+    await untouched(r);
   });
 
   it("negative: a panel without a test script is not released", async (t) => {

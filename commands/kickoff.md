@@ -37,7 +37,8 @@ Apply the zero-to-store skill:
       settled (Section 17.11), "Decided for you", and the setup batch: one
       yes for everything you will create in the user's accounts, keys
       included (Section 16.7); with "no questions" also the store accounts
-      and the design
+      and the design; more than one store account is always a
+      question of its own (Section 12.8)
    6) Write PLAN.md + docs/plan/phase-XX files; create the chosen apps with
       the approved name and package name; carry out the setup batch yourself (CLI, MCP, Chrome MCP) and move every key with
       `hub/secret.mjs` without seeing or requesting it (Section 16.8,

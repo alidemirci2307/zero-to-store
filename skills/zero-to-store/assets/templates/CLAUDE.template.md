@@ -63,7 +63,7 @@ Read the relevant section before doing any work. Summary reminder:
 - Claude does it (CLI, MCP, Chrome — RULES Section 16.7) after one yes for the setup batch; the user gets only what has an `onlyUser` reason
 - Keys: never ask for them, never see them; `node hub/secret.mjs` moves them (RULES Section 16.8, recipes: `hub/SECRETS.md`)
 - Ask last: look it up, make it, decide it, work around it — then ask (RULES Section 17.13)
-- Store operations only on the CORRECT account listed in docs/RELEASE.md; with multiple accounts, ASK first (Section 12.8)
+- Store operations only in the account of `docs/accounts.json`: `node scripts/accounts.mjs check play|apple …` before every console action; several accounts → ALWAYS ask, never guess (Section 12.8)
 - Store texts/visuals in EVERY supported language; run `fastlane check_metadata` before release
 - Detailed information is written under docs/; only a reference goes here
 

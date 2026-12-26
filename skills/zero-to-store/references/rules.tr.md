@@ -1050,24 +1050,35 @@
    - Chrome MCP bağlıysa bu kaydı Claude kendisi doldurur (Bölüm 16.7):
      Play geliştirici ID'sini ve adını, Apple takım adını ve Team ID'yi
      giriş yapılmış konsollardan okur, sohbette gösterir ve yayının bu
-     hesaplardan yapılacağını kullanıcıya onaylatır. Kayıt ancak
-     kullanıcının "evet"inden sonra işlenir.
-   - Chrome MCP ile bir store konsolu açıldığında birden fazla Google
-     hesabı (`/u/0`, `/u/1`…), birden fazla Play geliştirici hesabı veya
-     birden fazla App Store Connect takımı görünürse Claude HİÇBİR İŞLEM
-     YAPMADAN DURUR ve sohbette açıkça sorar: "Şu hesaplar açık: …
-     Hangisinden yayınlayayım?" Cevap `docs/RELEASE.md`'deki kayıtla
-     karşılaştırılır; uyuşmazsa yine durulur. Bu, Bölüm 17.7'deki "fazlar
-     arası soru sorulmaz" kuralının BİLİNÇLİ İSTİSNASIDIR. "Soru
-     sorulmasın" modunda hesaplar onay turunda onaylanır ve bu onay
-     kullanıcının açık talimatıdır: sonrasında Claude yalnızca ID'leri
-     kayıtla birebir eşleşen hesapta çalışır. O hesap açık değilse ya da
-     herhangi bir belirsizlik varsa tüm store işleri durur ve İhtiyaç
-     Merkezi kaydına dönüşür; diğer işler devam eder.
-   - Tek hesap görünse bile, her konsol işleminden önce aktif hesap
-     doğrulanır: Play'de URL'deki geliştirici ID'si ve sayfadaki
-     geliştirici adı, App Store Connect'te takım adı kayıtla eşleşmelidir.
-     Eşleşmiyorsa işlem yapılmaz.
+     hesaplardan yapılacağını, tek hesap görünse bile, kullanıcıya
+     onaylatır. Kayıt ancak kullanıcının "evet"inden sonra işlenir.
+   - BİRDEN FAZLA HESAP: HER ZAMAN SOR. Bir kişinin çoğu zaman birden fazla
+     hesapta yetkisi olur (kendisinin, şirketinin, bir müşterinin). Birden
+     fazla Google girişi (`/u/0`, `/u/1`…), Play geliştirici hesabı ya da
+     Apple takımı görüldüğü anda Claude konsolda HİÇBİR ŞEY yapmaz ve sorar:
+     bütün hesapları adı, ID'si, kişinin rolü ve içindeki uygulamalarla
+     yazar ve "Bu uygulama hangisine ait?" der. Bu soru her modda sorulur;
+     "soru sorulmasın" ve "sen karar ver" denmiş olsa da. Ayrı bir sorudur,
+     asla "hepsini onayla" içine gizlenmez ve önerilen cevabı yoktur. Claude
+     hesabı e-posta adresinden, sıradan, son kullanılandan ya da uygulamanın
+     adından asla çıkarmaz.
+   - Cevabı hafıza değil bir araç tutar: `scripts/accounts.mjs`,
+     `docs/accounts.json`'u yazar. Görünen her hesap için `seen`,
+     kullanıcının kendi sözüyle `choose`, sonra konsolda bir şey değiştiren
+     HER işlemden önce `check play <sayfa adresi>` ya da `check apple <Team
+     ID>`; geri alınamayanlardan (uygulama kaydı oluşturma, ilk yükleme,
+     incelemeye gönderme, yayınlama) hemen önce bir kez daha. "STOP" dur
+     demektir. Doğru hesap açık değilse tüm store işleri İhtiyaç Merkezi
+     kaydına dönüşür, diğer işler devam eder.
+   - Anahtarlar da tek hesaba aittir: Play servis hesabı yalnızca seçilen
+     geliştirici hesabına davet edilir; onun e-postası ve Apple issuer ID'si
+     `set` ile kaydedilir. `release.sh` her yükleme ve promote'tan önce
+     bunları, Fastfile'daki ve Xcode'daki Team ID'yi kayıtla karşılaştırır;
+     fark varsa ya da onaylı hesap yoksa durur.
+   - Store dışında da aynısı geçerlidir: Firebase, Google Cloud, AdMob,
+     RevenueCat, Supabase, Cloudflare ya da GitHub birden fazla hesap,
+     organizasyon veya takım gösteriyorsa bunlar aynı soruya (servis başına
+     bir satır) ve aynı kayda girer.
    - Otomasyon da doğrular: `fastlane verify_accounts`, API anahtarlarının
      bağlı olduğu hesapta `APP_IDENTIFIER` uygulamasının bulunduğunu
      kontrol eder. Uygulama yoksa (yanlış hesabın anahtarı) release
@@ -1563,6 +1574,10 @@
      "kaydedildi, biçim doğru" der. Maskeli önizlemeyi, yanlış biçimi, iki
      alanda aynı değeri ve git'in commit'leyeceği hedefleri reddeder; değeri
      kullanan komutların çıktısında da onu gizler.
+   - İndirilmesi gereken dosyayı da (`.p8`, servis hesabı JSON'u, OAuth
+     istemcisi, sertifika) Claude indirir; yalnızca sağlayıcının kendi
+     konsolundan ve kurulum paketinde adı yazılarak. İndirme tamamlanana
+     kadar bekler; araç dosyayı indirilenler klasöründen taşır.
    - Her anahtar çalıştığını kanıtlamak için bir kez kullanılır. Sonra inbox
      temizlenir.
    - `.claude/settings.json` (iskeletten gelir) inbox'ın, `.env`'in ve anahtar
@@ -1895,7 +1910,8 @@
      16.7); yalnızca kullanıcının yapabileceklerinin kısa listesi; "soru
      sorulmasın" modunda ayrıca store hesapları ve Claude Design canvas'ı
      (Bölüm 17.7). Tek soruyla kapanır: hepsini onayla ya da değişiklikle
-     onayla.
+     onayla. Birden fazla store hesabı varsa yanında, adıyla cevaplanan
+     ikinci bir soru olur (Bölüm 12.8).
    - Asla sorulmaz: kullanıcının zaten söyledikleri; zorunlu parçalar
      (Firebase Analytics + Crashlytics, i18n, testler, release otomasyonu);
      Claude'un kendisinin öğrenebileceği bilgiler (boş adlar, müsait alan

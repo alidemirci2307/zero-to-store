@@ -51,6 +51,13 @@ watch everything live in a local **Project Hub**.
   tested sample feature. A script stops CI and the release when a layer is
   crossed, a file passes 300 lines, or a text or color is written into a
   screen.
+- **Fast and light on memory.** Tests fail when a screen leaves something in
+  memory. Full-size images, requests in loops, missing indexes and `OFFSET`
+  are found before the release, with Postgres, MySQL, SQLite, Firestore or
+  MongoDB.
+- **Security to today's OWASP standards.** Keys in the app, SQL glued from
+  values, missing headers, leaked secrets and packages with known holes stop
+  CI; new package versions wait 3 days.
 - **Tests that try to break it.** Every phase lists its edge and negative
   cases before the code. An empty or skipped test does not count, and
   coverage is measured per layer.

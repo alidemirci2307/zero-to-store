@@ -72,6 +72,7 @@ install.sh                        manual install (non-plugin)
 | Short longest chain instead of groups: contracts first, ≤ 2h phases, start on own dependencies (17.4.1); `lib/schedule.mjs` prints it | Measured on 2026-12-26 in four of the maintainer's projects: ready phases waited 1–5 min (median), but in app-management one phase ran alone for 17 of 30 h ("the mobile app" as one 14h phase) and 17.7 h had no commit at all; the cause of the pauses is unknown, so PLAN.md now records it |
 | Subagent model = one alias in the project's `.claude/settings.json`, default `sonnet`, also passed per call; the user's session conducts and is never switched (17.5) | Maintainer (2026-12-26). Aliases follow the newest version; per the docs a changed setting does not reach built-in Explore/Plan |
 | Architecture is enforced, not described: starter app + `check-architecture.mjs` + `check-coverage.mjs` in CI, `release.sh`; no `Base…` classes (Sections 2.3, 2.6–2.8, 19.11) | Trial on 2026-12-26: a domain file that drew UI, called the data layer and had 349 lines passed every gate |
+| Security and performance are gates too: `check-security.mjs`, `check-performance.mjs` (shared code: `scripts/lib/scan.mjs`), leak tracking in the starter's `flutter_test_config.dart`, gitleaks + osv-scanner in CI. Rules for queries are database-neutral with a proof per database (13.14, 20.8–20.14) | Maintainer (2026-12-26): most modern security, no bloated memory, fast SQL, and "it may not be Supabase". The patterns were tuned on ten of the maintainer's projects: a first version had many false alarms (`$1` as a glued value, old policies that a later migration replaced) |
 | Newest STABLE versions, read from the official sources by `check-versions.mjs`; the tools need Node 24+ (Section 1) | Maintainer (2026-12-26): modern and stable, but fitting together matters. Do not add support for ended lines (Node 18/20) |
 | Rules are read in parts by the table in SKILL.md; a test makes sure every section is in it | 37k tokens at every kickoff; a third is enough at the start |
 | The user's words beat a FIXED choice, except for security, store policy, consent, tests and the account check (Section 1) | "Fits every project" without parallel rule sets |
@@ -128,6 +129,9 @@ install.sh                        manual install (non-plugin)
 - **New guard → prove its test:** copy the repo to a temp folder, break the
   guard there and see a test fail. Done for 30 guards on 2026-12-25.
 - **Starter app:** `flutter create` in a temp folder, `node …/assets/app/install.mjs apps/mobile`, then `flutter analyze`, `flutter test --coverage`, `check-architecture.mjs`, `check-coverage.mjs` and `flutter test test/design --update-goldens` (look at `build/design/`). Last run 2026-12-26 with Flutter 3.44.2, also built and used on an iPhone 17 Pro simulator. The node tests cannot see a Dart error: run this after every change in `assets/app/`.
+- **Leak test:** `withIgnored(createdByTestHelpers: true)` or a missing `withTrackedAll()` makes it pass always; after a change remove a `dispose()` and see it fail.
+- **Query plan template:** with `@electric-sql/pglite` + `@electric-sql/pglite-pgtap`: green with index and keyset, red without index, with `offset` and with an unindexed filter.
+- **Workflows:** `pipx run --spec zizmor zizmor --offline skills/zero-to-store/assets/repo/.github/workflows` has no open finding.
 - **RLS template:** ran with `@electric-sql/pglite` + `pglite-pgtap` (no
   Docker): green for right policies, red for six broken variants.
 - **Recipes in SECRETS.md / TESTING.template.md** were run with the real
@@ -176,6 +180,7 @@ install.sh                        manual install (non-plugin)
     `supabase` job, the SSH deploy on Hostinger's real servers).
   - `hub/secret.mjs` with a real console's Copy button through Chrome MCP,
     and on Windows or Linux clipboards (Linux tools only as fakes).
+  - `supabase db advisors --local` in CI (no Docker here; the flags are from the CLI's help), and the `security` job on GitHub.
   - Crash symbol upload to a real Firebase project.
   - This repo's `release.yml` (blocked, see §7).
 

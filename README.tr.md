@@ -49,6 +49,13 @@ bir standarttır. Her şeyi yerel **Proje Merkezi**'nden canlı izlersin.
 - **Denetlenen temiz mimari.** Uygulama, çalışan ve testli bir örnek
   özellikten başlar. Bir katman aşılınca, dosya 300 satırı geçince ya da
   ekrana metin veya renk gömülünce bir script CI'ı ve release'i durdurur.
+- **Hızlı ve belleği yormayan.** Bir ekran bellekte bir şey bırakırsa test
+  düşer. Tam boy görseller, döngüdeki istekler, eksik index'ler ve `OFFSET`
+  yayından önce bulunur; Postgres, MySQL, SQLite, Firestore ya da MongoDB
+  fark etmez.
+- **Güncel OWASP standartlarında güvenlik.** Uygulamadaki anahtarlar,
+  değerlerle birleştirilmiş SQL, eksik başlıklar, sızmış anahtarlar ve bilinen
+  açığı olan paketler CI'ı durdurur; yeni paket sürümleri 3 gün bekler.
 - **Bozmaya çalışan testler.** Her faz uç ve negatif durumlarını koddan önce
   listeler. Boş ya da atlanan test sayılmaz; kapsam katman katman ölçülür.
 - **Uygulama yayınlatan kurallar.** İlk günden i18n, çevrimdışı durumlar, zorunlu güncelleme, hesap silme,

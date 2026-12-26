@@ -11,7 +11,7 @@
 | Unit | `apps/mobile/test/` (mirrors `lib/`) | `flutter_test` | use cases, validators, mappers, version comparison |
 | Widget | `apps/mobile/test/` | `flutter_test` | every screen in every state, forms, 200% text |
 | Journey | `apps/mobile/integration_test/` | `integration_test`; Patrol for system dialogs | the few flows that must never break |
-| Database | `supabase/tests/` | pgTAP, `supabase test db` | access rules of every table, constraints, functions |
+| Database | `supabase/tests/` | pgTAP, `supabase test db`; another database: its own test tool | access rules of every table, constraints, functions, query plans over 20,000 rows |
 | Functions | `supabase/functions/tests/` | `deno test` | status codes, bad bodies, duplicates |
 | Panel and web | `apps/panel`, `apps/web` | Vitest; Playwright for journeys | roles, forms, server errors |
 | By hand | a `manual:` row in the phase file | a real device | push, sandbox purchases, camera, TalkBack and VoiceOver |

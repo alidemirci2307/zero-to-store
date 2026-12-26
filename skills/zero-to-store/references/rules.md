@@ -380,6 +380,24 @@
      isolate/compute.
    - App startup time is watched: no blocking synchronous work is done on the
      splash; initialization tasks run in parallel/deferred.
+   - MEMORY stays flat. Images are decoded in the size they are shown
+     (`cacheWidth`, `memCacheWidth`, `ResizeImage`): a 12-megapixel photo
+     takes about 48 MB otherwise. Every cache has a limit, a list keeps only
+     the pages near the screen, files are streamed instead of loaded whole,
+     and what a screen creates (controller, subscription, timer, player) is
+     released with it.
+   - It is checked, not hoped for: the starter's widget tests fail when a
+     screen leaves something in memory (`test/flutter_test_config.dart`), and
+     `scripts/check-performance.mjs` finds full-size images, lists built at
+     once, forgotten timers and requests in loops; CI and `release.sh` stop.
+   - Before the first release the app is measured once in profile mode on a
+     cheap Android phone (or the smallest emulator): start under 2 s, no
+     frame over 16 ms while scrolling, and memory that returns to its level
+     after opening and closing the heaviest screen 10 times. The numbers go
+     to docs/TESTING.md; a later release is compared with them.
+   - The same holds for servers and tools: streams instead of whole files,
+     bounded queues and caches, one shared connection pool, no second service
+     where the first one is enough.
 6. EVERY feature developed MUST be tested on both the Android emulator and the
    iOS simulator, with the edge and negative cases of its test matrix
    (Section 19), not only the normal path. A feature is not considered "done"
@@ -1234,6 +1252,40 @@
    which are being retired (`docs/STORE_FACTS.md`). Access rules are tested,
    not assumed (Section 19.5), and `supabase db lint` and the security
    advisors show no open item before a release.
+14. FAST QUERIES, IN EVERY DATABASE. The rules are the same whether it is
+   Postgres, MySQL, SQLite on the device, Firestore or MongoDB:
+   - Every query a screen runs has an index that fits its filter AND its
+     order. Foreign keys get an index too (only InnoDB makes it by itself).
+     An index nobody uses is removed; each one slows writing down.
+   - Only the needed columns, always a limit, the next page after the last
+     row seen (keyset or cursor) and never `OFFSET` or `skip`: skipped rows
+     are read, and in Firestore paid for.
+   - One request per screen part, not one per row: join, `IN`, batch,
+     `include`/`$lookup`, bulk insert. Totals are kept while writing or come
+     from the database's own count, not from loading the rows.
+   - Access rules run once per query, not once per row: `(select
+     auth.uid())` in Postgres policies, an index on the column they compare,
+     and the same filter in the query itself. Firestore rules read as few
+     other documents as possible (at most 10 per query).
+   - Values always go in as parameters. It is safer, and the plan is reused.
+   - Many short-lived callers (functions, serverless) connect through a
+     pooler. Transactions are short and never wait for a network call.
+     Statements have a time limit. Big changes to a live table do not lock it
+     (`create index concurrently`, small batches).
+   - PROOF, not opinion: the plan is looked at with a full table (20,000
+     rows), because over 10 rows everything is fast. At most 10 rows are read
+     for each row returned.
+     Postgres and Supabase: `query_plan_test.sql.template`, plus `supabase db
+     advisors` in CI on Supabase. MySQL and MariaDB: `EXPLAIN ANALYZE` or
+     `ANALYZE`. SQLite (drift, sqflite): `EXPLAIN QUERY PLAN` shows `SEARCH`,
+     not `SCAN`. Firestore: Query Explain with `analyze`. MongoDB:
+     `explain("executionStats")` without `COLLSCAN`. Each such query has one
+     test in the project's own test suite.
+   - `scripts/check-performance.mjs` finds missing foreign key indexes in the
+     migrations, slow policies, `select *`, `OFFSET` and requests in loops,
+     whatever the client library. After launch the slowest queries are read
+     once a month (`pg_stat_statements`, the slow query log, the provider's
+     query insights).
 
 ## 14. Monitoring — Crash and Analytics (MANDATORY)
 
@@ -2251,10 +2303,10 @@
    are decided on the server. Every table has access rules, and functions
    with elevated rights fix their `search_path` and check the caller.
    Expensive or abusable calls have rate limits and, where it fits, App
-   Check (Play Integrity, App Attest).
+   Check (Play Integrity, App Attest; Section 20.10).
 4. Dependencies: lock files are committed and CI installs exactly them. A
    new package is checked first (maintained, publisher, licence,
-   permissions, privacy manifest). GitHub Actions of third parties are
+   permissions, privacy manifest). GitHub Actions are
    pinned to a commit and get only the rights they need. Once a month
    updates and known vulnerabilities are checked and applied in one commit
    after the tests.
@@ -2270,3 +2322,57 @@
 7. If something leaks: revoke first, then investigate. The user is told
    immediately with what happened, what was revoked and whether users must
    be informed.
+8. The yardstick is the current OWASP standard for each part (versions in
+   `docs/STORE_FACTS.md`): the mobile app MASVS with its test guide, the API,
+   panel and website ASVS level 2 and the Top 10. The security phase goes
+   through them point by point and records each as met, fixed or not
+   applicable with the reason. Apps with health, money or other sensitive
+   data use the stricter mobile profile (MAS-L2).
+9. SIGN-IN: passkeys and the platforms' sign-in come before passwords; where
+   the provider offers passkeys only as a preview, they are an extra way in,
+   not the only one. Projects without Supabase or Firebase use a maintained
+   auth library or service, never self-written login code. OAuth only as
+   authorization code with PKCE. Access tokens are short-lived (at most 1 h),
+   refresh tokens rotate and a reused one ends the session; new projects sign
+   tokens with an asymmetric key (ES256). Admins need a second factor, and
+   the DATA LAYER checks it, not only the page (`aal2` in Supabase
+   policies). Deleting the account, changing the e-mail and exporting data
+   ask for a fresh sign-in.
+10. ABUSE: every public endpoint has a rate limit per user and per address.
+   Costly or valuable calls (AI, SMS, coupons, rewards, purchases) also check
+   that the caller is the real app: App Check, or Play Integrity and App
+   Attest verified on the own server, with single-use tokens for the most
+   valuable ones. It is a hurdle, not a proof; the access rules still decide.
+   A failed check is counted for a week before it blocks anybody. Sign-up and
+   contact forms on the web get an invisible bot check. AI answers and texts
+   of other people are data: they never trigger an action, a query or raw
+   HTML by themselves.
+11. BROWSER: panel and website send the security headers of the
+   `htaccess-spa` or `firebase-spa` template: a Content-Security-Policy
+   without foreign or inline scripts, HSTS, `nosniff`, a referrer policy and
+   no framing. Sessions of an own backend live in `HttpOnly`, `Secure`,
+   `SameSite` cookies. CORS names the allowed origins, never `*` with a
+   sign-in.
+12. SUPPLY CHAIN: packages are at least 3 days old before they are installed
+   (`minimumReleaseAge`), install scripts are off, and a package whose
+   publisher suddenly proves less than before is refused (`trustPolicy`); an
+   urgent security fix is the one exception, by name. EVERY action in the
+   workflows is pinned to a commit. CI searches the whole git history for
+   keys (gitleaks) and all lock files for known holes (osv-scanner), on every
+   push and once a week. Where a cloud supports it, CI signs in without a
+   stored key (OIDC). A high or critical hole that can be reached is fixed
+   within 7 days.
+13. THE GATE: `node scripts/check-security.mjs` runs in CI and before every
+   release. It finds keys in the app, disabled certificate checks,
+   unencrypted addresses, tokens in plain storage, SQL glued together from
+   values, raw HTML, weak random numbers, missing headers, backups that hold
+   the sign-in, and workflows with too many rights. An exception needs a
+   written reason in `scripts/security-exceptions.json` and stays visible.
+   The tool sees patterns, not intentions: access rules, business logic and
+   payment paths are still attacked by hand and by the negative tests
+   (Section 19.5).
+14. What does not help is left out: no self-invented encryption, no
+   certificate pinning by default (a renewed certificate would lock everybody
+   out; only with backup pins and a remote off switch), no blocking of rooted
+   phones unless the product really needs it. Security must not make the app
+   slow or confusing.

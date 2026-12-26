@@ -45,11 +45,23 @@ for (const f of ["ios/Runner.xcodeproj/project.pbxproj", "ios/Podfile"].map((x) 
   const raise = (all, before, version, after) => (Number.parseFloat(version) < MIN_IOS ? `${before}${MIN_IOS}.0${after}` : all);
   fs.writeFileSync(f, read(f).replace(/(IPHONEOS_DEPLOYMENT_TARGET = )([\d.]+)(;)/g, raise).replace(/^(?:# *)?(platform :ios, ')([\d.]+)(')/gm, raise));
 }
+// Google Drive backups keep the user's data but never the sign-in: on a new phone its key is gone anyway, and
+// the app would fail to read it (RULES.md Section 20.2). The two names belong to flutter_secure_storage.
+const manifest = path.join(app, "android/app/src/main/AndroidManifest.xml");
+if (fs.existsSync(manifest) && !/dataExtractionRules|allowBackup/.test(read(manifest))) {
+  const without = (indent) => ["FlutterSecureStorage", "FlutterSecureKeyStorage"].map((n) => `${indent}<exclude domain="sharedpref" path="${n}.xml" />`).join("\n");
+  const xml = path.join(app, "android/app/src/main/res/xml");
+  const head = '<?xml version="1.0" encoding="utf-8"?>\n';
+  fs.mkdirSync(xml, { recursive: true });
+  fs.writeFileSync(path.join(xml, "data_extraction_rules.xml"), `${head}<data-extraction-rules>\n  <cloud-backup>\n${without("    ")}\n  </cloud-backup>\n  <device-transfer>\n${without("    ")}\n  </device-transfer>\n</data-extraction-rules>\n`);
+  fs.writeFileSync(path.join(xml, "backup_rules.xml"), `${head}<full-backup-content>\n${without("  ")}\n</full-backup-content>\n`); // Android 11 and older
+  fs.writeFileSync(manifest, read(manifest).replace(/<application\b/, '<application\n        android:dataExtractionRules="@xml/data_extraction_rules"\n        android:fullBackupContent="@xml/backup_rules"'));
+}
 console.log(`${copied.length} files copied into ${path.relative(process.cwd(), app) || "."} (package ${name})`);
 
 if (!args.includes("--no-pub")) {
   const flutter = (...a) => execFileSync("flutter", a, { cwd: app, stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32" });
-  flutter("pub", "add", "flutter_riverpod", "go_router", "shared_preferences", "intl:any", 'flutter_localizations:{"sdk":"flutter"}');
+  flutter("pub", "add", "flutter_riverpod", "go_router", "shared_preferences", "intl:any", "dev:leak_tracker_flutter_testing:any", 'flutter_localizations:{"sdk":"flutter"}');
   flutter("gen-l10n");
   // The right order of the imports depends on the package name
   const dart = (...a) => execFileSync("dart", a, { cwd: app, stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32" });

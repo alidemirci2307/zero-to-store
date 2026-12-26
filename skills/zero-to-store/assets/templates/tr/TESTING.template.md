@@ -11,7 +11,7 @@
 | Birim | `apps/mobile/test/` (`lib/` ile aynı düzen) | `flutter_test` | use case'ler, doğrulayıcılar, dönüştürücüler, sürüm karşılaştırma |
 | Widget | `apps/mobile/test/` | `flutter_test` | her ekran her durumuyla, formlar, %200 metin |
 | Yolculuk | `apps/mobile/integration_test/` | `integration_test`; sistem pencereleri için Patrol | asla bozulmaması gereken birkaç akış |
-| Veritabanı | `supabase/tests/` | pgTAP, `supabase test db` | her tablonun erişim kuralları, kısıtlar, fonksiyonlar |
+| Veritabanı | `supabase/tests/` | pgTAP, `supabase test db`; başka veritabanında kendi test aracı | her tablonun erişim kuralları, kısıtlar, fonksiyonlar, 20.000 satırda sorgu planları |
 | Fonksiyonlar | `supabase/functions/tests/` | `deno test` | durum kodları, bozuk gövdeler, tekrarlar |
 | Panel ve web | `apps/panel`, `apps/web` | Vitest; yolculuklar için Playwright | roller, formlar, sunucu hataları |
 | Elle | faz dosyasında `elle:` satırı | gerçek cihaz | push, sandbox satın alma, kamera, TalkBack ve VoiceOver |

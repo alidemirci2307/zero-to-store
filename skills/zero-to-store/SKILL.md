@@ -32,7 +32,7 @@ and the live **Project Hub**.
 
 ## Single source of rules
 
-All rules live in the chosen rules file (20 sections, about 37,000 tokens).
+All rules live in the chosen rules file (20 sections, about 40,000 tokens).
 This summary never replaces it; if they conflict, the rules file wins.
 References look like "Section N.M". Read it in parts, each part completely
 and BEFORE the work it governs; never work from memory of a section:
@@ -170,14 +170,14 @@ summary, read the sections of the current work again.
 
 | Path | Goes to | Purpose |
 |---|---|---|
-| `assets/repo/` | project root | Monorepo skeleton: `release.sh` (single entry), `scripts/release/` (mobile/web release, version diff), `check-architecture.mjs`, `check-coverage.mjs`, `check-versions.mjs`, `accounts.mjs` (wrong-account guard), `.github/workflows/` (CI on changed apps and the database, tag-triggered deploys, Supabase keep-alive), pnpm workspace, `.gitignore`/`.gitattributes`, `.claude/settings.json` that blocks reading secret files |
-| `assets/app/` | `apps/mobile/` (by `install.mjs`) | Clean-architecture starter: result and failure model, interfaces, theme tokens, router, one sample feature, and unit, widget and design tests |
+| `assets/repo/` | project root | Monorepo skeleton: `release.sh` (single entry), `scripts/release/` (mobile/web release, version diff), `check-architecture.mjs`, `check-security.mjs`, `check-performance.mjs`, `check-coverage.mjs`, `check-versions.mjs`, `accounts.mjs` (wrong-account guard), `.github/workflows/` (CI on changed apps and the database, tag-triggered deploys, Supabase keep-alive), pnpm workspace, `.gitignore`/`.gitattributes`, `.claude/settings.json` that blocks reading secret files |
+| `assets/app/` | `apps/mobile/` (by `install.mjs`) | Clean-architecture starter: result and failure model, interfaces, theme tokens, router, one sample feature, unit, widget and design tests that also fail on a memory leak, and backup rules without the sign-in |
 | `assets/project-hub/` | `hub/` | Dependency-free local web app (Node 24+). **Plan**: live roadmap from PLAN.md + phase files. **Needs Center**: what only the user can do, with step-by-step instructions and a form; what Claude does itself is shown separately. **`secret.mjs`**: moves keys from a CLI, a download or the clipboard to their target without showing them (recipes: `SECRETS.md`). **Operations**: SLO tiles, crash-free and rating trends, ASO ranks and daily reports from `ops/`. Guide: its `README.md` |
 | `assets/store-screenshots/` | `apps/mobile/tool/store_screenshots/` | Captures raw screens per language × device in DEMO_MODE and renders modern framed store images at exact store sizes into fastlane folders (Node + Chrome) |
 | `references/store-facts.md` | `docs/STORE_FACTS.md` | Dated store and platform requirements with official links; re-checked before every production release |
-| `assets/templates/` (`tr/` for Turkish) | various | `CLAUDE`, `PLAN`, `PHASE` (with the test matrix), `TODO`, `CHANGELOG` templates; `TESTING` (edge/negative case catalog → `docs/TESTING.md`); `rls_test.sql.template` → `supabase/tests/<table>_rls.test.sql`; `DESIGN_BRIEF` (Claude Design brief → `docs/design/BRIEF.md`); `DAILY_OPS` (post-launch routine prompt) + `ops-config.json.template` → `ops/config.json` |
+| `assets/templates/` (`tr/` for Turkish) | various | `CLAUDE`, `PLAN`, `PHASE` (with the test matrix), `TODO`, `CHANGELOG` templates; `TESTING` (edge/negative case catalog → `docs/TESTING.md`); `rls_test.sql.template` → `supabase/tests/<table>_rls.test.sql`; `query_plan_test.sql.template` → `<table>_plan.test.sql` (Section 13.14); `DESIGN_BRIEF` (Claude Design brief → `docs/design/BRIEF.md`); `DAILY_OPS` (post-launch routine prompt) + `ops-config.json.template` → `ops/config.json` |
 | `assets/templates/Fastfile.template` + `fastlane-store-helpers.rb.template` | `apps/mobile/fastlane/` | Play internal + closed testing, TestFlight "testers" group, promote (same build to production), metadata/ASO validation for every locale, wrong-account guard |
-| `assets/templates/` other | as named | `Gemfile`, `testers.txt`, `beta_review_info.json`, `htaccess-spa` |
+| `assets/templates/` other | as named | `Gemfile`, `testers.txt`, `beta_review_info.json`, `htaccess-spa` or `firebase-spa.json` (page routing and security headers for panel and website) |
 
 Keep the secret names used in the workflow templates. Set the values with
 `node hub/secret.mjs pipe <need> <field> -- gh secret set <NAME>`.
@@ -204,9 +204,10 @@ or moved to look like the skeleton.
    replace), `TODO.md`, `PLAN.md`, `hub/`, `.claude/settings.json` (merge).
    Different choices of the project (Bloc, another folder layout, e-mail
    sign-in) are written to `docs/DECISIONS.md` as exceptions (Section 1).
-4. Add the gates without blocking: `check-architecture.mjs` with today's
-   findings in `scripts/architecture-exceptions.json` ("existing code,
-   <date>"), so only new code must follow the rules; tests around the code
+4. Add the gates without blocking: `check-architecture.mjs`,
+   `check-security.mjs` and `check-performance.mjs` with today's findings in
+   their `scripts/…-exceptions.json` ("existing code, <date>"), so only new
+   code must follow the rules; security findings are looked at first; tests around the code
    that is touched next. The list only gets shorter.
 5. Releases move to `release.sh` last, after one test-track release proved
    it. The version, package name and signing key stay as they are.

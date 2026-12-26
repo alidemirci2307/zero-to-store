@@ -3,3 +3,8 @@ packages:
   - apps/panel
   - apps/web
   - packages/*
+
+# Against hijacked packages (RULES.md Section 20.12). Install scripts are blocked by pnpm itself; a package that
+# really needs one is named under allowBuilds.
+minimumReleaseAge: 4320 # minutes: only versions that are at least 3 days old
+trustPolicy: no-downgrade # stop when a package is suddenly published in a less trusted way

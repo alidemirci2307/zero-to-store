@@ -9,6 +9,8 @@
     "build": "pnpm -r build",
     "lint": "pnpm -r --if-present lint",
     "architecture": "node scripts/check-architecture.mjs",
+    "security": "node scripts/check-security.mjs",
+    "performance": "node scripts/check-performance.mjs",
     "test": "pnpm -r --if-present test",
     "release": "./release.sh",
     "changes": "./release.sh changes",

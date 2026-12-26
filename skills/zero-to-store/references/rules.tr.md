@@ -373,6 +373,25 @@
      bırakılmaz. Ağır işler (parse, resim işleme) isolate/compute'a alınır.
    - Uygulama açılış süresi gözetilir: splash'ta bloklayan senkron iş
      yapılmaz; başlatma işleri paralel/ertelenmiş çalışır.
+   - BELLEK düz kalır. Görseller gösterildikleri boyutta çözülür
+     (`cacheWidth`, `memCacheWidth`, `ResizeImage`): 12 megapiksellik bir
+     fotoğraf aksi hâlde yaklaşık 48 MB tutar. Her cache'in sınırı vardır,
+     liste yalnızca ekrana yakın sayfaları tutar, dosyalar bütün olarak
+     yüklenmek yerine akıtılır (stream); ekranın oluşturduğu her şey
+     (controller, subscription, timer, player) ekranla birlikte bırakılır.
+   - Umulmaz, denetlenir: bir ekran bellekte bir şey bırakırsa başlangıç
+     uygulamasının widget testleri düşer (`test/flutter_test_config.dart`);
+     `scripts/check-performance.mjs` tam boy görselleri, tek seferde kurulan
+     listeleri, unutulan timer'ları ve döngüdeki istekleri bulur; CI ve
+     `release.sh` durur.
+   - İlk yayından önce uygulama bir kez profile modunda ucuz bir Android
+     telefonda (ya da en küçük emulator'de) ölçülür: açılış 2 sn'nin altında,
+     kaydırırken 16 ms'yi aşan kare yok ve en ağır ekran 10 kez açılıp
+     kapandıktan sonra bellek eski düzeyine döner. Sayılar docs/TESTING.md'ye
+     yazılır; sonraki sürümler onlarla karşılaştırılır.
+   - Aynısı sunucular ve araçlar için de geçerlidir: bütün dosya yerine
+     stream, sınırlı kuyruk ve cache, tek ortak bağlantı havuzu, ilki
+     yetiyorsa ikinci bir servis yok.
 6. Geliştirilen HER özellik hem Android emulator hem iOS simulator üzerinde
    KESİNLİKLE test edilir; yalnızca normal yol değil, test matrisindeki edge
    ve negatif durumlar da (Bölüm 19). Özellik iki platformda da çalışır durumda
@@ -1213,6 +1232,42 @@
    (`docs/STORE_FACTS.md`). Erişim kuralları varsayılmaz, test edilir (Bölüm
    19.5); release öncesi `supabase db lint` ve güvenlik danışmanında açık
    madde kalmaz.
+14. HER VERİTABANINDA HIZLI SORGU. Postgres, MySQL, cihazdaki SQLite,
+   Firestore ya da MongoDB fark etmez, kurallar aynıdır:
+   - Bir ekranın çalıştırdığı her sorgunun hem filtresine HEM sırasına uyan
+     bir index'i vardır. Foreign key'ler de index alır (bunu yalnızca InnoDB
+     kendisi yapar). Kimsenin kullanmadığı index kaldırılır; her biri yazmayı
+     yavaşlatır.
+   - Yalnızca gereken kolonlar, her zaman bir limit, sonraki sayfa son
+     görülen satırdan itibaren (keyset ya da cursor); asla `OFFSET` ya da
+     `skip`: atlanan satırlar da okunur, Firestore'da parası da ödenir.
+   - Satır başına değil, ekran parçası başına tek istek: join, `IN`, batch,
+     `include`/`$lookup`, toplu ekleme. Toplamlar yazarken tutulur ya da
+     veritabanının kendi sayımından gelir, satırlar yüklenerek hesaplanmaz.
+   - Erişim kuralları satır başına değil, sorgu başına bir kez çalışır:
+     Postgres politikalarında `(select auth.uid())`, karşılaştırdıkları
+     kolonda index ve sorgunun kendisinde aynı filtre. Firestore kuralları
+     olabildiğince az başka belge okur (sorgu başına en fazla 10).
+   - Değerler her zaman parametre olarak verilir. Hem güvenlidir hem de plan
+     yeniden kullanılır.
+   - Çok sayıda kısa ömürlü çağıran (function, serverless) pooler üzerinden
+     bağlanır. Transaction'lar kısadır ve asla ağ çağrısı beklemez.
+     Sorguların süre sınırı vardır. Canlı tabloda büyük değişiklik tabloyu
+     kilitlemez (`create index concurrently`, küçük parçalar).
+   - Görüş değil KANIT: plana dolu bir tabloyla bakılır (20.000 satır), çünkü
+     10 satırda her şey hızlıdır. Döndürülen her satır için en fazla 10 satır
+     okunur.
+     Postgres ve Supabase: `query_plan_test.sql.template`, Supabase'de ayrıca
+     CI'da `supabase db advisors`. MySQL ve MariaDB: `EXPLAIN ANALYZE` ya da
+     `ANALYZE`. SQLite (drift, sqflite): `EXPLAIN QUERY PLAN` çıktısında
+     `SCAN` değil `SEARCH`. Firestore: `analyze` ile Query Explain. MongoDB:
+     `explain("executionStats")`, `COLLSCAN` olmadan. Böyle her sorgunun
+     projenin kendi test takımında bir testi vardır.
+   - `scripts/check-performance.mjs` migration'larda eksik foreign key
+     index'lerini, yavaş politikaları, `select *`, `OFFSET` ve döngüdeki
+     istekleri istemci kütüphanesinden bağımsız bulur. Yayından sonra en
+     yavaş sorgulara ayda bir bakılır (`pg_stat_statements`, slow query log,
+     sağlayıcının sorgu ekranı).
 
 ## 14. İzleme — Crash ve Analytics (KESİN)
 
@@ -2212,10 +2267,10 @@
    belirlenir. Her tablonun erişim kuralı vardır; yükseltilmiş yetkiyle
    çalışan fonksiyonlar `search_path`'lerini sabitler ve çağıranı denetler.
    Pahalı ya da kötüye kullanılabilir çağrılarda istek sınırı ve uygun
-   yerde App Check (Play Integrity, App Attest) bulunur.
+   yerde App Check (Play Integrity, App Attest; Bölüm 20.10) bulunur.
 4. Bağımlılıklar: lock dosyaları commit'lenir ve CI tam olarak onları kurar.
    Yeni bir paket önce incelenir (bakımı sürüyor mu, yayıncısı, lisansı,
-   izinleri, privacy manifest'i). Üçüncü taraf GitHub Action'ları bir
+   izinleri, privacy manifest'i). GitHub Action'ları bir
    commit'e sabitlenir ve yalnızca gereken yetkiyi alır. Ayda bir
    güncellemeler ve bilinen açıklar kontrol edilir, testlerden sonra tek
    commit'te uygulanır.
@@ -2231,3 +2286,56 @@
 7. Bir şey sızarsa: önce iptal, sonra araştırma. Kullanıcıya ne olduğu, neyin
    iptal edildiği ve kullanıcıların bilgilendirilmesinin gerekip
    gerekmediği hemen söylenir.
+8. Ölçüt, her parça için güncel OWASP standardıdır (sürümler
+   `docs/STORE_FACTS.md` içinde): mobil uygulama için MASVS ve test kılavuzu;
+   API, panel ve web sitesi için ASVS seviye 2 ve Top 10. Güvenlik fazı
+   bunları madde madde gezer ve her birini karşılandı, düzeltildi ya da
+   nedeniyle birlikte uygulanmaz olarak yazar. Sağlık, para ya da başka
+   hassas veri içeren uygulamalar daha sıkı mobil profili (MAS-L2) kullanır.
+9. GİRİŞ: passkey ve platformların kendi girişi şifreden önce gelir;
+   sağlayıcı passkey'i yalnızca önizleme olarak sunuyorsa tek yol değil, ek
+   bir yoldur. Supabase ya da Firebase kullanmayan projeler bakımı süren bir
+   auth kütüphanesi ya da servisi kullanır, asla elle yazılmış giriş kodu
+   kullanmaz. OAuth yalnızca PKCE'li authorization code ile yapılır. Access
+   token kısa ömürlüdür (en fazla 1 saat), refresh token her kullanımda
+   yenilenir ve ikinci kez kullanılan token oturumu bitirir; yeni projeler
+   token'ları asimetrik anahtarla imzalar (ES256). Yöneticilerde ikinci faktör
+   zorunludur ve bunu yalnızca sayfa değil VERİ KATMANI denetler (Supabase
+   politikalarında `aal2`). Hesap silme, e-posta değiştirme ve veri dışa
+   aktarma yeni bir giriş ister.
+10. KÖTÜYE KULLANIM: herkese açık her uç noktada kullanıcı ve adres başına
+   istek sınırı vardır. Pahalı ya da değerli çağrılar (AI, SMS, kupon, ödül,
+   satın alma) ayrıca çağıranın gerçek uygulama olduğunu denetler: App Check
+   ya da kendi sunucuda doğrulanan Play Integrity ve App Attest; en
+   değerlilerinde tek kullanımlık token'la. Bu bir engeldir, kanıt değildir;
+   kararı yine erişim kuralları verir. Başarısız kontrol kimseyi engellemeden
+   önce bir hafta yalnızca sayılır. Web'deki kayıt ve iletişim formlarına
+   görünmez bir bot kontrolü konur. AI cevapları ve başkalarının metinleri
+   veridir: kendi başlarına asla bir işlem, sorgu ya da ham HTML tetiklemez.
+11. TARAYICI: panel ve web sitesi `htaccess-spa` ya da `firebase-spa`
+   template'indeki güvenlik başlıklarını gönderir: yabancı ve satır içi
+   script'e izin vermeyen bir Content-Security-Policy, HSTS, `nosniff`,
+   referrer politikası ve çerçeve içinde gösterilme yasağı. Kendi backend'in
+   oturumları `HttpOnly`, `Secure`, `SameSite` cookie'lerde durur. CORS izinli
+   adresleri tek tek yazar; giriş varken asla `*` olmaz.
+12. TEDARİK ZİNCİRİ: paketler ancak en az 3 günlük olunca kurulur
+   (`minimumReleaseAge`), kurulum script'leri kapalıdır ve yayıncısı birden
+   eskisinden az şey kanıtlayan paket reddedilir (`trustPolicy`); tek istisna,
+   adıyla yazılan acil bir güvenlik düzeltmesidir. Workflow'lardaki HER action
+   bir commit'e sabitlenir. CI her push'ta ve haftada bir tüm git geçmişinde
+   anahtar (gitleaks), tüm lock dosyalarında bilinen açık (osv-scanner) arar.
+   Bulut sağlayıcısı destekliyorsa CI saklanan bir anahtar olmadan giriş yapar
+   (OIDC). Ulaşılabilen yüksek ya da kritik açık 7 gün içinde kapatılır.
+13. KAPI: `node scripts/check-security.mjs` CI'da ve her release'ten önce
+   çalışır. Uygulamadaki anahtarları, kapatılmış sertifika kontrolünü,
+   şifresiz adresleri, düz depodaki token'ları, değerlerle birleştirilmiş
+   SQL'i, ham HTML'i, zayıf rastgele sayıları, eksik başlıkları, girişi de
+   içeren yedekleri ve fazla yetkili workflow'ları bulur. İstisna,
+   `scripts/security-exceptions.json` içinde yazılı bir neden ister ve görünür
+   kalır. Araç kalıpları görür, niyeti görmez: erişim kuralları, iş mantığı ve
+   ödeme yolları yine elle ve negatif testlerle zorlanır (Bölüm 19.5).
+14. İşe yaramayan eklenmez: kendi icadı şifreleme yok; varsayılan olarak
+   certificate pinning yok (yenilenen sertifika herkesi dışarıda bırakır;
+   yalnızca yedek pin ve uzaktan kapatma ile); ürün gerçekten gerektirmiyorsa
+   root'lu telefon engeli yok. Güvenlik uygulamayı yavaşlatmaz, kullanımını
+   zorlaştırmaz.

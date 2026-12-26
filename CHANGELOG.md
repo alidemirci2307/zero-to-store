@@ -6,7 +6,14 @@ The version in `.claude-plugin/plugin.json` is what users receive on update — 
 
 ## [Unreleased]
 ### Added
+- **Security to today's standards** (Sections 20.8–20.14): OWASP MASVS/MASTG 2, ASVS 5 and Top 10:2025 as the yardstick; passkeys, second factor for admins checked in the data layer, app attestation, security headers. `scripts/check-security.mjs` stops CI and releases on keys in the app, disabled certificate checks, tokens in plain storage, SQL glued from values, raw HTML, missing headers and workflows with too many rights.
+- **Leaked keys and packages with known holes** are searched in CI on every push and once a week (gitleaks, osv-scanner). New package versions wait 3 days, and a package that is suddenly published in a less trusted way is refused (pnpm).
+- **Memory and speed are tested** (Section 4.5): the starter's widget tests fail when a screen leaves something in memory; `scripts/check-performance.mjs` finds full-size images, lists built at once, forgotten timers and pages with too much JavaScript.
+- **Fast queries in every database** (Section 13.14): one set of rules and a way to prove the plan for Postgres, MySQL, SQLite, Firestore and MongoDB; missing foreign key indexes, slow access rules, `select *`, `OFFSET` and requests in loops are found automatically. `query_plan_test.sql.template` tests a query over 20,000 rows; Supabase's own advisors run in CI.
+- `firebase-spa.json.template`: page routing, cache and security headers for a panel on Firebase Hosting.
 ### Changed
+- Every GitHub Action is pinned to a commit, checkouts keep no token, and deploys no longer use a shared cache.
+- Android backups of new apps leave the stored sign-in out.
 ### Fixed
 ### Removed
 

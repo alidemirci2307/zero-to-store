@@ -1,12 +1,15 @@
 # .github/workflows/ci.yml — on pushes to main and on PRs, validates only the CHANGED apps.
 # Deploys are NOT done here: web/panel deploy via tags (deploy-*.yml), mobile releases via release.sh.
-# Third-party actions are pinned to a commit, so a hijacked tag cannot run in this repo.
+# Every action is pinned to a commit, so a hijacked tag cannot run in this repo. Once a week the packages are
+# checked again: new holes are found in versions that were fine when they were installed.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "23 5 * * 1" # Mondays, 05:23 UTC
 
 permissions:
   contents: read
@@ -18,6 +21,7 @@ concurrency:
 
 jobs:
   changes:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     outputs:
       mobile: ${{ steps.filter.outputs.mobile }}
@@ -25,7 +29,9 @@ jobs:
       web: ${{ steps.filter.outputs.web }}
       supabase: ${{ steps.filter.outputs.supabase }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
@@ -35,15 +41,45 @@ jobs:
             web: ['apps/web/**', 'packages/**', 'pnpm-lock.yaml']
             supabase: ['supabase/**']
 
-  # Layers, file size, texts and colors in the code (RULES.md Section 2.6); every app, a few seconds
-  architecture:
+  # What a machine can see in the code, in a few seconds: layers and texts (RULES.md Section 2.6), security
+  # mistakes (Section 20.13), what is slow or hungry for memory (Sections 4.5, 13.14)
+  rules:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - run: node scripts/check-architecture.mjs
+      - run: node scripts/check-security.mjs
+      - run: node scripts/check-performance.mjs
+
+  # Keys in the git history and known holes in packages (Section 20.12). The tools are checked against their hash.
+  # A finding without a fix: osv-scanner.toml with a reason and an end date, or .gitleaksignore.
+  security:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS: https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+      GITLEAKS_SHA: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+      OSV: https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64
+      OSV_SHA: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the whole history
+      - name: Get the scanners
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/gitleaks.tgz" "$GITLEAKS"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/osv-scanner" "$OSV"
+          printf '%s  %s\n' "$GITLEAKS_SHA" "$RUNNER_TEMP/gitleaks.tgz" "$OSV_SHA" "$RUNNER_TEMP/osv-scanner" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+      - run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner .'
+      - run: '"$RUNNER_TEMP/osv-scanner" scan source --recursive --allow-no-lockfiles .'
+        if: always()
 
   mobile:
     needs: changes
@@ -53,7 +89,9 @@ jobs:
       run:
         working-directory: apps/mobile
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version-file: apps/mobile/.fvmrc # {"flutter": "x.y.z"}: the same version as on your machine
@@ -69,10 +107,14 @@ jobs:
     if: needs.changes.outputs.supabase == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
       - run: supabase db start # applies every migration to an empty database
       - run: supabase db lint --level error --fail-on error
+      # Missing indexes, access rules that run once per row, open tables, functions without search_path, …
+      - run: supabase db advisors --local --type all --level warn --fail-on warn
       - run: supabase test db
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
       - name: Edge Function tests
@@ -88,9 +130,11 @@ jobs:
     if: needs.changes.outputs.panel == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version: root package.json "packageManager")
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -105,9 +149,11 @@ jobs:
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm

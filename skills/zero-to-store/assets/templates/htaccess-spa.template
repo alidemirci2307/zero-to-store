@@ -1,5 +1,5 @@
 # public/.htaccess — for a React/Vite SPA on Hostinger (Apache)
-# Vite copies this file to the dist/ root at build time; it ships to the server with the FTP deploy.
+# Vite copies this file to the dist/ root at build time; it ships to the server with the deploy.
 # Serves requests for existing files/folders as-is and rewrites every other path
 # to index.html (client-side routing: /users/42 does not return 404 on refresh).
 # If deploying to a subfolder (domain.com/admin), set RewriteBase to /admin/ and the
@@ -21,4 +21,16 @@
   <FilesMatch "\.(js|css|woff2?|png|jpe?g|webp|svg)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
+</IfModule>
+
+# Security headers (RULES.md Section 20.11). connect-src names every server the page talks to: replace
+# {{API_ORIGIN}}, e.g. "https://abc.supabase.co wss://abc.supabase.co" or "https://api.domain.com".
+# Test with the browser console open: what the policy blocks is listed there.
+<IfModule mod_headers.c>
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' {{API_ORIGIN}}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
 </IfModule>

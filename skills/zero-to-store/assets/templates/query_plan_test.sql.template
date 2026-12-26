@@ -1,0 +1,44 @@
+-- supabase/tests/{{TABLE}}_plan.test.sql — does the screen's query stay fast when the table is big?
+-- (RULES Section 13.14). One test per query that runs on every open of a screen. For any Postgres with pgTAP;
+-- the other databases have their own way to show the plan (same section). Run: supabase test db
+--
+-- A query over 10 rows is always fast, so the table is filled first. Compare the plan, not the milliseconds:
+-- those change from computer to computer.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(2);
+
+-- 200 users with 100 rows each; adjust the columns
+insert into auth.users (id) select ('00000000-0000-4000-8000-' || lpad(u::text, 12, '0'))::uuid from generate_series(1, 200) u;
+insert into public.{{TABLE}} (user_id, {{COLUMN}})
+  select ('00000000-0000-4000-8000-' || lpad((1 + n % 200)::text, 12, '0'))::uuid, 'row ' || n from generate_series(1, 20000) n;
+analyze public.{{TABLE}};
+
+create function pg_temp.plan_of(query text) returns jsonb language plpgsql as $$
+declare p json;
+begin
+  execute 'explain (analyze, format json) ' || query into p;
+  return p::jsonb;
+end $$;
+
+-- As a signed-in user, so the access rules are part of the measurement
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000007","role":"authenticated"}';
+create temp table seen on commit drop as select pg_temp.plan_of($q$
+  {{QUERY}}
+$q$) as plan;
+
+select is_empty(
+  $$select 1 from seen where jsonb_path_exists(plan, '$.** ? (@."Node Type" == "Seq Scan" && @."Relation Name" == "{{TABLE}}")')$$,
+  'an index is used, the table is not read from start to end');
+-- What makes a query slow is the rows it reads and throws away: a missing index, a filter the index does not
+-- cover, or an offset. (The plan of a wrong order can still use "an" index, so the first test is not enough.)
+select cmp_ok(
+  (select sum(((n ->> 'Actual Rows')::numeric + coalesce((n ->> 'Rows Removed by Filter')::numeric, 0)
+      + coalesce((n ->> 'Rows Removed by Index Recheck')::numeric, 0)) * (n ->> 'Actual Loops')::numeric)
+    from seen, jsonb_path_query(plan, '$.** ? (@."Relation Name" == "{{TABLE}}")') n),
+  '<=', (select greatest((plan #>> '{0,Plan,Actual Rows}')::numeric, 1) * 10 from seen),
+  'reads at most 10 rows for each row it returns');
+
+select * from finish();
+rollback;

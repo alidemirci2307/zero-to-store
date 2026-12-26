@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(**/hub/inbox/**)",
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Read(*.p8)",
+      "Read(*.p12)",
+      "Read(*.pem)",
+      "Read(*.jks)",
+      "Read(*.keystore)",
+      "Read(key.properties)",
+      "Read(*service-account*.json)"
+    ]
+  }
+}

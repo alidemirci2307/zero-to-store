@@ -1,0 +1,59 @@
+{
+  "id": "hosting-deploy-key",
+  "title": "Deploy key for the web hosting",
+  "category": "Web",
+  "priority": "low",
+  "status": "pending",
+  "createdAt": "2026-10-13T09:20:00Z",
+  "eta": "5 min",
+  "phases": [
+    "07"
+  ],
+  "summary": "Claude creates an SSH key pair so every web release (`./release.sh web`) is deployed automatically. No password is involved.",
+  "why": "When a `web/vX.Y.Z` tag is pushed, GitHub Actions builds the site and uploads it with this key (RULES.md Section 12.6). Only the public half goes to the hosting account; the private half goes straight into GitHub Secrets.",
+  "blocks": [
+    "Phase 07 — Landing page automatic deploy"
+  ],
+  "prerequisites": [
+    "**console-sign-ins** must be completed.",
+    "SSH access on the hosting plan (Hostinger: Premium or higher). Without it, see the FTPS note in the deploy workflow."
+  ],
+  "steps": [
+    {
+      "title": "Create the key pair on this machine",
+      "detail": "`ssh-keygen -t ed25519 -N '' -C github-deploy -f` a file in a temporary folder, then `node hub/secret.mjs file hosting-deploy-key private_key <file> --move`."
+    },
+    {
+      "title": "Add the **public** key to the hosting account",
+      "detail": "With the Hostinger API or MCP (`hosting_ssh_add-key`), or in hPanel: **Advanced → SSH Access → Add SSH key**.",
+      "url": "https://hpanel.hostinger.com/",
+      "urlLabel": "hPanel"
+    },
+    {
+      "title": "Store the private key in GitHub",
+      "detail": "`node hub/secret.mjs pipe hosting-deploy-key private_key -- gh secret set HOSTINGER_SSH_KEY`"
+    }
+  ],
+  "fields": [
+    {
+      "key": "private_key",
+      "label": "Private key file",
+      "type": "file",
+      "target": "GitHub Secret HOSTINGER_SSH_KEY"
+    },
+    {
+      "key": "host",
+      "label": "SSH host",
+      "type": "text",
+      "placeholder": "123.45.67.89",
+      "target": "GitHub variable HOSTINGER_SSH_HOST"
+    },
+    {
+      "key": "username",
+      "label": "SSH user",
+      "type": "text",
+      "placeholder": "u123456789",
+      "target": "GitHub variable HOSTINGER_SSH_USER"
+    }
+  ]
+}

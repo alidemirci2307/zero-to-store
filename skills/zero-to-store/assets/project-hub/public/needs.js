@@ -3,14 +3,14 @@ import { esc, md, icon, timeAgo, toast, copyText, store, phaseKey } from "./form
 import { renderForm, wireForm, collect } from "./fields.js";
 import { t } from "./i18n.js";
 
-const STATUS_KEYS = ["rejected", "invalid", "pending", "submitted", "processed", "cancelled"];
+const STATUS_KEYS = ["rejected", "invalid", "pending", "submitted", "claude", "processed", "cancelled"];
 export const NEED_STATUS = Object.fromEntries(STATUS_KEYS.map((k) => [k, t(`st.${k}`)]));
 const ORDER = Object.keys(NEED_STATUS);
 export const PRIO = { high: [0, t("prio.high")], medium: [1, t("prio.medium")], low: [2, t("prio.low")] };
 export const isOpenNeed = (s) => ["pending", "rejected", "invalid"].includes(s);
 const TABS = [
   ["open", t("tab.open"), isOpenNeed],
-  ["submitted", t("tab.submitted"), (s) => s === "submitted"],
+  ["submitted", t("tab.submitted"), (s) => ["submitted", "claude"].includes(s)],
   ["done", t("tab.done"), (s) => ["processed", "cancelled"].includes(s)],
   ["all", t("tab.all"), () => true],
 ];
@@ -75,6 +75,8 @@ export function createNeedsView({ api, refresh }) {
         return `<div class="notice n-info">${icon("info")}<div><p><strong>${t("n.submitted")}</strong> · ${timeAgo(item.submittedAt)} · ${t("n.counts", { f: s.fields, d: s.files })}.</p>
           <p>${t("n.willProcess")}</p>${edit}</div></div>`;
       }
+      case "claude":
+        return `<div class="notice n-info">${icon("spark")}<div><p><strong>${t("n.claude")}</strong></p><p>${t("n.claudeText")}</p></div></div>`;
       case "processed":
         return `<div class="notice n-ok">${icon("check")}<p><strong>${t(item.processedBy === "claude" ? "n.processedByClaude" : "n.processed")}</strong>${item.processedAt ? ` · ${timeAgo(item.processedAt)}` : ""}. ${md(item.processedNote ?? "")}</p></div>`;
       case "cancelled":
@@ -129,7 +131,7 @@ export function createNeedsView({ api, refresh }) {
       <div class="chips chips-row">${chips}</div>
       <div class="card-body">
         ${statusNotice(item)}
-        ${section(t("sec.why"), (item.why ? `<p class="prose">${md(item.why)}</p>` : "") + (item.blocks?.length ? `<p class="prose"><strong>${t("sec.blocks")}</strong></p>${bullets(item.blocks)}` : ""))}
+        ${section(t("sec.why"), (item.why ? `<p class="prose">${md(item.why)}</p>` : "") + (item.onlyUser && isOpenNeed(item.status) ? `<p class="prose"><strong>${t("why.you")}</strong> ${t(`why.${item.onlyUser}`)}</p>` : "") + (item.blocks?.length ? `<p class="prose"><strong>${t("sec.blocks")}</strong></p>${bullets(item.blocks)}` : ""))}
         ${section(t("sec.before"), bullets(item.prerequisites))}
         ${section(t("sec.copy"), copies)}
         ${section(t("sec.steps"), stepsHtml(item))}

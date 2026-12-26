@@ -4,9 +4,9 @@
 > dosyasına yazmak, ona referans veren KISA bir CLAUDE.md (indeks, ≤400
 > satır), boş TODO.md ve Proje Merkezi'ni (hub/) kurmak (bkz. Bölüm 17.0 ve 16 —
 > sıralama ve dosya yapısı orada kesin olarak tanımlıdır). Ardından Bölüm
-> 17.8–17.9'daki başlangıç görüşmesini yap (uyarlanan turlar, en iyi pratik
-> varsayılanlar) ve proje iskeletini seçtiklerime göre kur. Baştan sona
-> benim dilimde konuş (Bölüm 17.10).
+> 17.8–17.9'daki başlangıç görüşmesini yap (en fazla tek kısa tur, gerisi en
+> iyi pratik varsayılanlarla) ve proje iskeletini kararlara göre kur. Baştan
+> sona benim dilimde konuş (Bölüm 17.10).
 > Sonraki her session: önce CLAUDE.md, PLAN.md ve TODO.md'yi oku,
 > `node hub/server.mjs --status` çalıştır; biten fazları, sıradaki fazı,
 > bekleyen işleri ve benden beklenenleri (Proje Merkezi linkiyle)
@@ -23,9 +23,12 @@
 
 - **Sabit ve seçilen:** mobil yığın, Firebase Analytics + Crashlytics ve
   admin panel yığını SABİTTİR. Backend, web varlığı, hosting, admin panel,
-  gelir modeli, diller ve tasarım yaklaşımı başlangıç görüşmesinde
-  SEÇİLİR (Bölüm 17.8); asla varsayılmaz.
+  gelir modeli, diller ve tasarım yaklaşımı başlangıçta KARARA BAĞLANIR
+  (Bölüm 17.8): birkaçı sorulur, gerisi en iyi pratik varsayılanı alır ve
+  hepsi onay turunda gösterilir.
 - **Mobil:** Flutter (Dart). State management: Riverpod. Routing: go_router.
+  Flutter sürümü `apps/mobile/.fvmrc` dosyasında sabittir; CI onu okur ve
+  release'ler aynı sürümle derlenir.
 - **Backend:** başlangıçta seçilir. Önerilen varsayılan: Supabase (Auth,
   Postgres DB, Edge Functions, Realtime), Supabase Cloud ya da kullanıcının
   kendi sunucusunda self-hosted Supabase; RLS (Row Level Security) baştan
@@ -35,7 +38,8 @@
   13.11'dedir.
 - **Storage:** Dosya/medya depolama gerekiyorsa Cloudflare R2 kullanılır
   (S3 uyumlu API; egress ücretsiz). Supabase Storage yalnızca çok küçük ve
-  basit ihtiyaçlar için değerlendirilir; seçim gerekçesiyle bana sunulur.
+  basit ihtiyaçlar için değerlendirilir; seçim gerekçesiyle onay turunda
+  listelenir.
 - **Realtime (socket):** Gerçek zamanlı ihtiyaçlar için Supabase Realtime
   kullanılır; ayrı bir socket sunucusu veya üçüncü parti servis
   (Socket.IO, Pusher, Ably vb.) eklenmez.
@@ -58,9 +62,13 @@
   15'tedir. Bu dokümanda geçen mobil yollar (`lib/`, `android/`, `ios/`,
   `fastlane/`, `integration_test/`, `tool/`, `pubspec.yaml`) `apps/mobile/`
   köküne, panel ve web yolları kendi `apps/<app>/` köküne göredir.
-  Secrets asla koda gömülmez; `--dart-define`, `.env` (gitignore'lu) veya
-  GitHub Actions Secrets kullanılır. (İstisna: Release bölümündeki store
-  kimlik dosyaları — bkz. Bölüm 12.5.)
+  Gizli değerler uygulamaya ya da web paketine asla girmez. Derlemeye giren
+  her şeyi herkes okuyabilir, `--dart-define` değerleri dahil; bu yüzden o
+  yolla yalnızca herkese açık değerler (URL'ler, publishable key'ler, açık
+  SDK anahtarları) geçer. Gerçek gizli değerler sunucuda, GitHub Actions
+  Secrets'ta ya da gitignore'lu bir `.env`'dedir ve Claude onları görmeden
+  taşır (Bölüm 16.8). Release'in store kimlik dosyaları için
+  Bölüm 12.5 geçerlidir.
 
 ## 2. Mimari Kuralları (KESİN)
 
@@ -86,8 +94,8 @@
      anda eklenir; tek dilde bırakılmaz.
    - Admin panel de aynı prensiple (react-i18next veya eşdeğeri) çok dilli
      altyapıya sahip kurulur; panel dili en az İngilizce içerir.
-   - Cihaz dili desteklenmiyorsa varsayılan dil İngilizce'dir (proje
-     yereldeyse bana sorulur). Dil yapısı CLAUDE.md'ye işlenir.
+   - Cihaz dili desteklenmiyorsa varsayılan dil İngilizce'dir (tek ülke için
+     yapılan uygulamada o ülkenin dili). Dil yapısı CLAUDE.md'ye işlenir.
    - Sağdan sola yazılan bir dil (Arapça, İbranice, Farsça, Urduca)
      destekleniyorsa yerleşimler yöne duyarlı değerler kullanır
      (start/end, `EdgeInsetsDirectional`), yön belirten ikonlar aynalanır
@@ -105,8 +113,8 @@
    gösterilir, tekrar gösterilmez).
 4. Splash ekranı: modern, animasyonlu, temaya uygun olur ve version name
    bilgisini gösterir (package_info_plus).
-5. Tasarım yaklaşımı başlangıç görüşmesinde seçilir (Bölüm 17.8) ve
-   `docs/DECISIONS.md`'ye yazılır:
+5. Tasarım yaklaşımı başlangıçta netleşir (varsayılan (a), sorulmaz, Bölüm
+   17.8) ve `docs/DECISIONS.md`'ye yazılır:
    - (a) Claude Design — ÖNERİLEN: uygulamanın tamamı, tek satır arayüz
      kodu yazılmadan önce tasarlanır ve onaylanır (Bölüm 3.6).
    - (b) Claude doğrudan kodda tasarlar (Bölüm 3.7–3.11); kullanıcı
@@ -227,6 +235,10 @@
    - Bağlantı geri geldiğinde bekleyen ekranlar otomatik yenilenir.
    - Ağ hataları kullanıcıya teknik mesajla değil, anlaşılır ve çevrilmiş
      metinlerle gösterilir. (Store review'da test edilen bir senaryodur.)
+   - Başarısız bir istek hatasını saniyeler içinde gösterir. Otomatik yeniden
+     denemeler az, kısa ve bilinçli ayarlıdır: Riverpod 3 varsayılan olarak
+     hata veren bir provider'ı yaklaşık 38 saniye boyunca tekrar dener ve bu
+     sürede hep "yükleniyor" gösterir.
 4. Force update (zorunlu güncelleme) mekanizması KURULUR:
    - Supabase'de `app_config` tablosunda `min_supported_version` (ve
      isteğe bağlı `latest_version`, `update_message`) tutulur.
@@ -254,7 +266,8 @@
    - Uygulama açılış süresi gözetilir: splash'ta bloklayan senkron iş
      yapılmaz; başlatma işleri paralel/ertelenmiş çalışır.
 6. Geliştirilen HER özellik hem Android emulator hem iOS simulator üzerinde
-   KESİNLİKLE test edilir. Özellik iki platformda da çalışır durumda
+   KESİNLİKLE test edilir; yalnızca normal yol değil, test matrisindeki edge
+   ve negatif durumlar da (Bölüm 19). Özellik iki platformda da çalışır durumda
    doğrulanmadan "bitti" sayılmaz; platforma özel farklar (izinler, safe
    area, back davranışı, Apple/Google giriş akışları) her iki tarafta da
    kontrol edilir. Test edilemeyen bir durum varsa (ör. gerçek cihaz
@@ -266,12 +279,14 @@
    ayarına uyulur; ana akışlar bir kez TalkBack ve VoiceOver ile kontrol
    edilir. App Store Connect'teki erişilebilirlik beyanları bu kontrollere
    göre dürüstçe cevaplanır.
-8. Platform gereksinimleri güncel tutulur: `targetSdkVersion` Google
-   Play'in güncel hedef API seviyesi şartını karşılar, native kütüphaneler
-   16 KB bellek sayfalarını destekler (Android 15+ hedefleyen
-   uygulamalarda zorunlu) ve iOS build'leri App Store Connect'in o an
-   istediği Xcode/SDK sürümüyle alınır. Bunlar her release'ten önce
-   kontrol edilir; eksik, ret yedikten sonra değil, yayından önce giderilir.
+8. Platform gereksinimleri güncel tutulur. API seviyeleri, SDK sürümleri,
+   boyutlar ve son tarihler `docs/STORE_FACTS.md`'dedir (tarihli, resmî
+   linklerle); her production yayınından önce yeniden kontrol edilir ve
+   eksik, ret yedikten sonra değil, yayından önce giderilir. Uygulama iki
+   sistemin artık zorunlu tuttuklarına göre yapılır: kenardan kenara ekran,
+   predictive back, 16 KB bellek sayfaları, iOS scene yaşam döngüsü ve
+   yatayda, 600 dp ve daha geniş ekranlarda da (tablet, katlanır telefon)
+   çalışan yerleşimler; Android orada yön ve boyut kilitlerini yok sayar.
 
 ## 5. Kimlik Doğrulama Kuralları (KESİN)
 
@@ -282,7 +297,8 @@
    giriş varsa Apple girişi de sunulmalıdır). Her iki platformda da
    Google + Apple birlikte sunulur.
 4. Admin panel girişi bundan ayrıdır: Supabase Auth + rol kontrolü ile
-   korunur; giriş yöntemi panel planlanırken bana sorulur.
+   korunur. Varsayılan, bir yönetici e-posta listesiyle sınırlı Google
+   girişidir.
 5. Uygulama İÇİNDEN hesap silme akışı ZORUNLUDUR (Apple ve Google
    politikası: hesap oluşturma varsa uygulama içinden silme de sunulmalı):
    - Ayarlar ekranında açıkça erişilebilir bir "Hesabı Sil" seçeneği
@@ -301,7 +317,7 @@
 6. Auth akışları (ilk giriş, oturum yenileme, çıkış, hesap silme) ve
    provider ayar bilgileri CLAUDE.md'ye işlenir.
 7. Uygulamanın hesaba hiç ihtiyacı olup olmadığına başlangıçta karar
-   verilir (Bölüm 17.8). Ana özellikler hesapsız çalışıyorsa kullanıcı
+   verilir (Bölüm 17.8, varsayılan olarak sormadan). Ana özellikler hesapsız çalışıyorsa kullanıcı
    giriş yapmadan başlar (misafir modu) ve girişe yalnızca hesaba bağlı bir
    özelliği (senkronizasyon, birden çok cihazda premium, sosyal özellikler)
    ilk kullandığında davet edilir: Apple 5.1.1(v), önemli hesap
@@ -310,8 +326,8 @@
 
 ## 6. Web Varlığı Kuralları (KESİN)
 
-1. Projeye başlamadan önce BANA MUTLAKA SORULUR: mobil uygulamanın yanında
-   ne isteniyor?
+1. Mobil uygulamanın yanında ne istendiği, fikir zaten cevaplamıyorsa,
+   başlangıçta sorulan birkaç sorudan biridir (Bölüm 17.8):
    - Sadece landing page (özellikler, ekran görüntüleri, store linkleri,
      iletişim)
    - Tam web sitesi (uygulamanın web versiyonu / çok sayfalı site)
@@ -341,7 +357,7 @@
 
 ## 7. Admin Panel Kuralları (KESİN)
 
-1. Admin panele başlangıç görüşmesinde karar verilir (Bölüm 17.8).
+1. Admin panele başlangıçta karar verilir (Bölüm 17.8).
    Uygulamanın yönetilecek kullanıcısı, verisi ya da içeriği olan bir
    backend'i varsa önerilir ve varsayılandır; backend yoksa panel de
    yoktur. Kullanıcı istemezse yönetim backend konsolundan (Supabase
@@ -352,7 +368,7 @@
    SDK'sı.
 2. Panel de Bölüm 2'deki mimari kurallara tabidir (SOLID, Clean Arch,
    300 satır limiti, base yapılar, ortak component'ler).
-3. Deploy hedefi başlangıç görüşmesinde, web hosting'iyle birlikte seçilir
+3. Deploy hedefi başlangıçta, web hosting'iyle birlikte netleşir
    (Bölüm 17.8):
    - Hostinger: statik build + SPA routing için `.htaccess` rewrite.
    - Firebase Hosting: ücretsiz; kullanıcının tercihi yoksa varsayılan.
@@ -428,8 +444,8 @@
      Apple Developer'da Identifier oluşturulurken yapılır.
    - Onaylanan ad ERKENDEN rezerve edilir: App Store Connect'te uygulama
      kaydı ve Play Console'da uygulama doğru hesapta (Bölüm 12.8)
-     oluşturulur — Bölüm 16.7'deki toplu onaydan sonra Claude tarafından
-     Chrome MCP ile, yapamazsa İhtiyaç Merkezi kaydıyla.
+     oluşturulur — kurulum paketinin parçası olarak (Bölüm 16.7) Claude
+     tarafından Chrome MCP ile.
    - Store'a bir kez gittikten sonra paket adı DEĞİŞTİRİLEMEZ. Onaylanan
      ad ve id `docs/ASO.md`'ye yazılır ve CLAUDE.md'den referanslanır.
 5. Reklam varsa reklam stratejisi geliri politika sınırları içinde
@@ -484,14 +500,51 @@
    seçilen parçalar kurulur: reklam yoksa AdMob, ATT izni ve reklam
    yerleşim planı yoktur; satın alma yoksa RevenueCat ve paywall yoktur.
    Gizlilik beyanları gerçekte kullanılana göre yapılır (Bölüm 8.9).
-12. Hedef kitle: kitlede çocuk olup olmadığı başlangıçta sorulur. Varsa
-   Google Play Aile politikası (yalnızca Aile sertifikalı reklam SDK'ları,
+12. Hedef kitle: varsayılan, çocuklara yönelik olmayan genel kitledir; hukuki
+   sonucu olduğu için onay turunda açıkça yazılır. Fikir çocuklara işaret
+   ediyorsa başlangıçta sorulur. Kitlede çocuk varsa Google Play Aile
+   politikası (yalnızca Aile sertifikalı reklam SDK'ları,
    kişiselleştirilmiş reklam yok) ve Apple'ın Çocuklar kategorisinde 1.3
    kuralı (üçüncü taraf reklam yok, analitik yalnızca Apple'ın izin
    verdiği sınırlarda, link ve satın almalardan önce ebeveyn kapısı),
    herhangi bir SDK eklenmeden önce planı belirler; Bölüm 14'teki analitik
    kurulumu bu sınırlara uyarlanır ve ödünleşim `docs/DECISIONS.md`'ye
    yazılır.
+13. Yapay zekâ özellikleri (yalnızca uygulamada varsa):
+   - Model yalnızca backend'den çağrılır; anahtarı uygulamaya asla girmez.
+     Kullanıcı başına sınır, uyarılı bir günlük maliyet tavanı ve özelliği
+     sürüm çıkmadan kapatan bir anahtar bulunur.
+   - Kişisel veri üçüncü taraf bir modele gitmeden önce uygulama neyin kime
+     gönderildiğini söyler ve açık izin alır (Apple 5.1.2(i)); reddedilince
+     uygulamanın gerisi çalışır. Gizlilik politikası ve store beyanları
+     sağlayıcının adını yazar.
+   - İnsanlara bir yapay zekâyla konuştukları ya da onun çıktısına
+     baktıkları söylenir (AB Yapay Zekâ Yasası, madde 50) ve cevabı uygulama
+     içinden bildirebilirler (Google Play). Çıktı güvenlik filtresinden
+     geçer.
+   - Model çıktısı güvenilmeyen girdidir: şemaya göre doğrulanır, asla
+     çalıştırılmaz ve kendi başına veri ya da yetki değiştiremez.
+14. Kullanıcı içeriği (gönderi, yorum, profil, sohbet, başkalarının gördüğü
+   yapay zekâ görselleri): filtreleme, zamanında yanıtlanan bildirme,
+   kullanıcı engelleme ve yayınlanmış bir iletişim adresi (Apple 1.2); ilk
+   gönderiden önce kabul edilen koşullar ve sürekli moderasyon (Google
+   Play). Admin panele moderasyon kuyruğu eklenir. Bunların hepsi olmadan
+   özellik yayınlanmaz.
+15. Gizlilik dışındaki store formları: Claude bunları kodun gerçekten
+   yaptığına göre doldurur, kullanıcı beyanları kurulum paketinde (Bölüm
+   16.7) bir kez onaylar:
+   - Yaş derecelendirmesi (Apple) ve içerik derecelendirmesi (Play), AB
+     trader durumu, Play "Uygulama içeriği" formları (reklam, giriş
+     bilgileri, hedef kitle, sağlık, finansal özellikler, izinler) ve
+     erişilebilirlik etiketleri. Güncel liste ve son tarihler:
+     `docs/STORE_FACTS.md`.
+   - Çalışan bir inceleme erişimi: yalnızca Google/Apple girişi varken
+     inceleme ekibine bir test hesabı ya da sunucuda doğrulanan, süresi
+     dolan bir inceleme kodu verilir. İnceleme notlarında anlatılır;
+     belgelenmemiş özellik yasaktır (Apple 2.1(a), 2.5.19).
+   - Yasanın yaş kontrolü istediği yerde uygulama doğum tarihi formu yerine
+     store'ların kendi yaş sinyallerini kullanır (Declared Age Range, Play
+     Age Signals).
 
 ## 9. Push Bildirim Kuralları (KESİN)
 
@@ -532,8 +585,8 @@
      bildirimler için de geçerlidir).
 6. Admin panelden bildirim gönderimi bu altyapıyı kullanır: tekil/toplu
    gönderim, hedef ekran (route) seçimi, dil bazlı metin girişi ve
-   zamanlama desteklenir. Gönderim Edge Function üzerinden yapılır;
-   FCM server key/service account istemciye asla sızmaz.
+   zamanlama desteklenir. Gönderim Edge Function üzerinden yapılır (FCM
+   HTTP v1); service account istemciye asla sızmaz.
 7. Bildirim yapısı (payload şeması, route listesi, device_tokens tablosu,
    gönderim akışı) CLAUDE.md'ye işlenir.
 
@@ -612,6 +665,11 @@
    vaatler kullanılır.
 14. SEO kararları (kelime eşlemesi, sayfa yapısı, Lighthouse sonuçları,
    Search Console notları) `docs/SEO.md`'ye yazılır.
+15. Aramadaki yapay zekâ cevapları normal sonuçlarla aynı indeksi ve
+   sıralamayı kullanır. Bunlar için özel dosya ya da işaretleme eklenmez
+   (`llms.txt` yok); önemli olan, bir soruyu doğrudan cevaplayan açık ve
+   özgün sayfalardır. Yapay zekâ servislerinin arama tarayıcıları, kullanıcı
+   istemedikçe engellenmez.
 
 ## 11. ASO Kuralları — Mobil (KESİN)
 
@@ -621,7 +679,7 @@
    - Rakip analizi: ilk 10 rakibin adı, alt başlığı, açıklama dili,
      puanı/yorum sayısı ve ekran görüntülerindeki mesajları çıkarılır.
    - Kaynaklar: store arama önerileri (autocomplete), rakip metadata'sı,
-     varsa Apple Search Ads popülerlik skoru ve Google Trends.
+     varsa Apple Ads popülerlik skoru ve Google Trends.
    - Çıktı `docs/ASO.md`'ye tablo olarak yazılır: kelime | mağaza/dil |
      alaka | tahmini popülerlik | rekabet | yerleşim (ad / alt başlık /
      keywords / kısa açıklama / uzun açıklama).
@@ -660,11 +718,13 @@
      kullanılır. Durum çubuğu temizdir (09:41, tam pil, bildirim yok).
      Görsel uygulamanın GERÇEK kullanımını gösterir (Apple 2.3.3) ve
      yanıltıcı içerik barındırmaz.
-   - Boyutlar: iOS 6.9" 1320×2868 (zorunlu set); iPad destekleniyorsa
-     13" 2064×2752. Play telefon 1080×1920; en az 4, en fazla 8 görsel.
-     Tablet destekleniyorsa 7" ve 10" setleri eklenir. Play feature
-     graphic 1024×500, ikon 512×512. Görseller düzleştirilmiş, alfa
-     kanalsız JPEG/PNG olur.
+   - Boyutlar: iPhone 1206×2622 (App Store Connect'in zorunlu tuttuğu boyut)
+     ve 1320×2868 (büyük telefonlar), ikisi de aynı ham ekranlardan; iPad
+     destekleniyorsa 13" 2064×2752; zorunlu olunca iPhone Duo (1398×2034 ve
+     2007×2853). Play telefon 1080×1920; en az 4, en fazla 8 görsel. Tablet
+     destekleniyorsa 7" ve 10" setleri eklenir. Play feature graphic
+     1024×500, ikon 512×512. Görseller düzleştirilmiş, alfa kanalsız
+     JPEG/PNG olur. Güncel gereksinimler: `docs/STORE_FACTS.md`.
    - Üretim tamamen OTOMATİKTİR ve her dil için tekrarlanabilir:
      1) Ham ekranlar `integration_test` ile DEMO_MODE'da, her dil ve
         cihaz için alınır (`tool/store_screenshots/capture.sh`).
@@ -744,11 +804,12 @@
      * iOS: App Store'a metadata + görsellerle yüklenir, precheck'ten
        geçer ve incelemeye gönderilir. Onaydan sonra yayın elle yapılır
        (`automatic_release: false`).
-   - Tek seferlik store adımları (Bölüm 16.7'deki toplu onaydan sonra
-     Claude Chrome MCP ile yapar; yalnızca yapamadıkları için İhtiyaç
-     Merkezi kaydı açılır):
+   - Tek seferlik store adımları (Bölüm 16.7'deki kurulum paketinin parçası
+     olarak Claude Chrome MCP ile yapar):
      * Play Console'da uygulama oluşturulur ve İLK AAB elle yüklenir;
-       API, uygulama Play'de en az bir kez sürüm almadan çalışmaz.
+       API, uygulama Play'de en az bir kez sürüm almadan çalışmaz. Dosya
+       çoğunlukla Claude'un tarayıcısı için fazla büyüktür; bu tek
+       sürükleme kullanıcınındır (`play-first-upload`).
        Uygulama hiç yayınlanmamışsa (draft app) script sürümü "draft"
        olarak oluşturur ve bunu bildirir.
      * Play'de internal ve closed testing için "testers" e-posta listesi
@@ -810,12 +871,19 @@
      platform yüklenip diğeri başarısız olduysa sürüm commit'lenir ve
      başarısız platform `./release.sh mobile <platform> <track> none` ile
      AYNI sürümle yeniden denenir.
-5. Gerekli kimlik dosyaları ilgili path'lere yerleştirilir ve repoya
-   COMMIT'LENİR (repo private):
+5. Release dosyaları bu bilgisayarda, aşağıdaki path'lerde durur ve
+   gitignore'dadır: onları okuyabilen herkes uygulamayı yayınlayabilir.
    - Google Play service account JSON → `fastlane/keys/`
    - Apple App Store Connect API key (.p8) + key id + issuer id →
      `fastlane/keys/`
-   - Android keystore + key.properties → `android/keys/`
+   - Android keystore → `android/keys/`, şifreleri →
+     `android/key.properties`
+   - Repoda yalnızca ŞİFRELİ kopya durur: `secrets/release-files.enc`. Claude
+     onu bu dosyalar her değiştiğinde `node hub/secret.mjs backup` ile üretir
+     ve commit'ler. Kopyayı yalnızca kurtarma anahtarı açar. Kullanıcı bu
+     anahtarı şifre yöneticisinde saklar ve doğru kaydettiğini bir kez
+     kanıtlar (`keystore-backup` kaydı); Claude anahtarı hiç görmez. Yeni
+     bilgisayarda dosyaları `node hub/secret.mjs restore` geri koyar.
    Bu dosyaların ne olduğu ve nasıl yenileneceği `fastlane/keys/README.md`
    dosyasında açıklanır. Path yapısı CLAUDE.md'ye işlenir.
    - iOS imzalama: Xcode projesinde (Runner target) "Automatically manage
@@ -829,8 +897,8 @@
    - main'e push / PR → `ci.yml`: yalnızca değişen uygulama (path filter)
      lint + test + build edilir. Bu adım deploy YAPMAZ; main her zaman
      yayınlanabilir durumda tutulur.
-   - Yayın = tag: `./release.sh web` / `./release.sh panel` yerelde build
-     kontrolü yapar, sürümü (`package.json`) ve CHANGELOG'u günceller,
+   - Yayın = tag: `./release.sh web` / `./release.sh panel` yerelde lint,
+     test ve build çalıştırır, sürümü (`package.json`) ve CHANGELOG'u günceller,
      `web/vX.Y.Z` / `panel/vX.Y.Z` tag'ini atıp push'lar. Tag'i yakalayan
      `deploy-<app>-*.yml` workflow'u build + deploy yapar ve GitHub
      Release'e `dist.zip` yedeğini ekler.
@@ -838,15 +906,15 @@
      release komutunu kendisi çalıştırır; deploy elle beklenmez.
    - GERİ ALMA: workflow, Actions'ta "Run workflow" ile eski bir tag
      verilerek o sürüm yeniden deploy edilir; kod geri alınmaz.
-   - Hostinger hedefi: build → FTPS (şifreli FTP) ile yükleme; sunucu
-     FTPS desteklemiyorsa düz FTP'ye düşülür ve bu karar
-     docs/DECISIONS.md'ye yazılır. FTP bilgileri GitHub Actions
-     Secrets'ta tutulur, workflow dosyasına asla yazılmaz. SPA (admin
+   - Hostinger hedefi: build → deploy anahtarıyla SSH üzerinden yükleme.
+     Anahtar çiftini Claude üretir; hosting hesabına yalnızca açık yarısı
+     gider, böylece kimse şifreyle uğraşmaz. SSH'siz planda bunun yerine
+     FTPS kullanılır ve docs/DECISIONS.md'ye yazılır. SPA (admin
      panel / React site) Hostinger'a gidiyorsa client-side routing için
      `.htaccess` rewrite dosyası build çıktısına dahil edilir (şablon:
      `htaccess-spa.template` → `apps/<app>/public/.htaccess`).
-   - Firebase Hosting hedefi: build → Firebase Hosting `live` kanalı
-     (service account JSON Actions Secrets'ta).
+   - Firebase Hosting hedefi: build → Firebase Hosting `live` kanalı. GitHub
+     secret'ını `firebase init hosting:github` kendisi oluşturur.
    - Diğer uygulama/hedef çiftleri (ör. web uygulaması Firebase Hosting'de,
      Cloudflare Pages, kullanıcının kendi sunucusu): en yakın şablon
      kopyalanıp uyarlanır (`deploy-panel-firebase.yml`'den
@@ -942,9 +1010,11 @@
    diğer backend'lerde gerekmez): proje 7 gün istek almazsa Supabase
    tarafından duraklatılır. Bunu önlemek için GitHub Actions'ta zamanlanmış
    (cron, günde 1 kez) bir keep-alive workflow kurulur; hafif bir tabloya
-   basit bir select isteği atar. Supabase URL ve anon key workflow'a
-   Actions Secrets üzerinden verilir; workflow dosyasına yazılmaz.
-   Workflow kurulduğunda ilk çalışması doğrulanır ve CLAUDE.md'ye işlenir.
+   basit bir select isteği atar. Supabase URL ve publishable key workflow'a
+   GitHub üzerinden verilir, dosyaya yazılmaz. Yalnızca HTTP 200 başarı
+   sayılır: yanlış anahtar ya da eksik tablo da cevap döndürür, ama proje
+   yine uykuya geçer. Workflow kurulduğunda ilk çalışması doğrulanır ve
+   CLAUDE.md'ye işlenir.
 10. Edge Function güvenliği:
    - Her function'da auth kontrolü yapılır (JWT doğrulama); anonim erişim
      yalnızca bilinçli olarak açılır ve gerekçesi CLAUDE.md'ye yazılır.
@@ -955,7 +1025,7 @@
      istek sınırı; basit bir sayaç tablosu veya token bucket ile).
    - Presigned URL'ler kısa ömürlü üretilir (dakikalar), dosya boyutu ve
      content-type kısıtı ile birlikte imzalanır.
-   - Service role key SADECE Edge Function ortam değişkeninde yaşar;
+   - Secret key (service role) SADECE Edge Function ortamında yaşar;
      istemciye, loglara veya hata mesajlarına asla sızmaz.
 11. BACKEND SEÇENEKLERİ: bu doküman Supabase'e göre yazılmıştır (Bölüm 1).
    Başka bir backend'de her Supabase terimi aşağıdaki karşılığıyla okunur
@@ -994,6 +1064,29 @@
    - Kullanıcının kendi API'si: kullanıcı yığını söyler ve erişimi İhtiyaç
      Merkezi üzerinden verir; Claude önce bir OpenAPI sözleşmesi yazar ve
      istemcileri ondan üretir; aynı güvenlik hedefleri geçerlidir.
+12. ORTAMLAR: geliştirme ve testler production verisine asla dokunmaz.
+   - Yerel yığın (seed verili `supabase start` ya da Firebase emülatörleri)
+     geliştirme ve test backend'idir; production ayrı bir projedir. Üçüncü
+     bir ortam (staging ya da branch) ancak birden çok kişi ya da riskli bir
+     migration gerektirdiğinde eklenir.
+   - Uygulama açık ayarlarını bir dosyadan alır: debug build'ler yerel
+     backend'i, release build'ler `apps/mobile/env/prod.json` dosyasını
+     kullanır (`--dart-define-from-file`). Dosya commit'lenir; bu yüzden
+     içinde asla gizli değer olmaz (Bölüm 1).
+   - Production yalnızca yerelde ve CI'da çalışmış migration'larla değişir.
+     Bir migration, store'daki mevcut uygulama sürümüyle birlikte çalışır:
+     önce eklenir, eski sürümü kimse kullanmayınca kaldırılır.
+   - Yedekler: planın yedek seviyesi kontrol edilir. Günlük yedek yoksa her
+     gece başka bir sağlayıcıya döküm alınır ve yayından önce bir geri
+     yükleme gerçekten denenir; geri yükleme ancak satır sayıları VE erişim
+     politikaları tutuyorsa doğrudur.
+13. SUPABASE ANAHTARLARI: uygulama ve panel yalnızca publishable key alır
+   (`sb_publishable_…`, `apikey` başlığında); secret key (`sb_secret_…`)
+   sunucuda kalır. Bu dokümandaki "anon key" ve "service role" bu ikisidir.
+   Yeni projeler emekliye ayrılan eski JWT anahtarlarını kullanmaz
+   (`docs/STORE_FACTS.md`). Erişim kuralları varsayılmaz, test edilir (Bölüm
+   19.5); release öncesi `supabase db lint` ve güvenlik danışmanında açık
+   madde kalmaz.
 
 ## 14. İzleme — Crash ve Analytics (KESİN)
 
@@ -1003,10 +1096,12 @@
    crash'i ve test event'i konsola düşürülerek DOĞRULANIR. Doğrulanmadan
    kurulum "bitti" sayılmaz.
    Hangi backend seçilmiş olursa olsun kurulumu Claude kendisi yapar:
-   Firebase projesi Firebase CLI ile oluşturulur (Bölüm 16.7'deki toplu
-   onaydan sonra), uygulamalar `flutterfire configure` ile kaydedilip
+   Firebase projesi Firebase CLI ile oluşturulur (Bölüm 16.7'deki kurulum
+   paketinin parçası), uygulamalar `flutterfire configure` ile kaydedilip
    yapılandırılır, release build'ler Crashlytics sembol yüklemesiyle
-   `--obfuscate --split-debug-info` kullanır ve iOS dSYM'leri yüklenir.
+   `--obfuscate --split-debug-info` kullanır (Fastfile yapar) ve iOS
+   dSYM'leri yüklenir. Gizleme sınıf adlarını değiştirir; bu yüzden event ve
+   ekran adları sabittir, asla `runtimeType` kullanılmaz.
    Yalnızca giriş yapmak (`firebase login`) kullanıcıya aittir. Temel
    altyapı fazı bu olmadan tamamlanmış sayılmaz.
 2. Crashlytics kapsaması TAM olur: yakalanmamış TÜM hatalar (Flutter
@@ -1071,7 +1166,8 @@
 ## 15. Test, Git, Repo ve Sürümleme Kuralları (KESİN)
 
 1. Domain katmanındaki use case'ler ve kritik iş kuralları için unit test
-   yazılır. Base yapılar test edilebilir tasarlanır.
+   yazılır. Base yapılar test edilebilir tasarlanır. Durumların, önce edge
+   ve negatif olanlar, nasıl seçildiği: Bölüm 19.
 2. Commit'ler Conventional Commits formatında, İngilizce atılır. Scope,
    değişen uygulama ya da alandır: `feat(mobile): …`, `fix(panel): …`,
    `feat(web): …`, `feat(supabase): …` (migration), `docs: …`,
@@ -1126,8 +1222,8 @@
    - Web/panel: deploy workflow'u `dist.zip`'i ekler.
    - Böylece yayınlanan HER sürümün hem kaynağı (tag) hem ikili dosyası
      (release asset'i) GitHub'da saklanır.
-   - Android upload keystore'un repo dışında da çevrimdışı bir yedeği
-     bulunur (İhtiyaç Merkezi kaydı ile kullanıcıya hatırlatılır).
+   - Release dosyalarının (keystore, store anahtarları) şifreli yedeği
+     repodadır; kurtarma anahtarı repo dışında, kullanıcıdadır (Bölüm 12.5).
 8. Sürümler arası fark:
    - `./release.sh changes <app>`: son iki sürüm arasındaki commit'ler,
      dosya özeti ve CHANGELOG notları.
@@ -1143,13 +1239,13 @@
    - main'e force-push yapılmaz. Release yalnızca temiz bir main'den ve
      origin/main'i içeren bir HEAD'den alınır; script bunu zorunlu tutar.
    - GitHub'da main için branch koruması (force-push/silme yasağı, CI
-     zorunlu) önerilir. Claude bunu Bölüm 16.7'deki toplu onaydan sonra
-     `gh api` ile ayarlar; GitHub bunu private repolarda yalnızca ücretli
+     zorunlu) önerilir. Claude bunu kurulum paketinin parçası olarak (Bölüm
+     16.7) `gh api` ile ayarlar; GitHub bunu private repolarda yalnızca ücretli
      planlarda sunduğundan ücretsiz planda bunun yerine
      `docs/DECISIONS.md`'ye yazılır.
-10. GitHub reposu kickoff'ta oluşturulur: kullanıcının onayıyla
-   `gh repo create <ad> --private --source . --push`. `gh` yoksa ya da
-   oturum kapalıysa İhtiyaç Merkezi kaydı açılır. Repo bağlanana kadar
+10. GitHub reposu kickoff'ta, kurulum paketinin ilk maddesi olarak
+   oluşturulur: `gh repo create <ad> --private --source . --push`. `gh`
+   yoksa Claude kurar; giriş yapmak kullanıcınındır. Repo bağlanana kadar
    tag'ler yerelde birikir; bağlanınca `git push --atomic origin main
    --tags` ile gönderilir.
 
@@ -1190,7 +1286,10 @@
      (yayın sonrası operasyon kurulumu ve otonomi seviyesi, Bölüm 18),
      `docs/PRODUCT.md` (başlangıç cevapları: fikir, hedef kitle, v1
      kapsamı, yığın seçimleri), `docs/design/` (tasarım brief'i ve
-     onaylanan tasarım linkleri, Bölüm 3.6)
+     onaylanan tasarım linkleri, Bölüm 3.6), `docs/TESTING.md` (test
+     seviyeleri ve edge/negatif kataloğu, Bölüm 19), `docs/STORE_FACTS.md`
+     (tarihli store gereksinimleri), `docs/SECURITY.md` (tehditler,
+     anahtarların bitiş tarihli listesi — asla değerleri değil, Bölüm 20)
    - Gerekirse yeni konu için yeni dosya açılır; CLAUDE.md'ye referansı
      eklenir. Ana kural: bilgi TEK yerde yaşar, başka yerden referansla
      gösterilir — aynı bilgi iki dosyaya kopyalanmaz.
@@ -1241,74 +1340,101 @@
      gruplar, kalan süre ve faz detayları kullanıcıya buradan görünür. Bu
      yüzden PLAN.md ve faz dosyaları `hub/README.md`'deki biçime uyar ve
      faz dosyasındaki bitti kriterleri İŞ İLERLEDİKÇE işaretlenir.
-   - İHTİYAÇ MERKEZİ: Kesintisiz çalışma sırasında (Bölüm 17.7), Bölüm
-     16.7'den (önce Claude yapar) sonra hâlâ kullanıcıdan gereken her şey
-     — girişler, ödemeler, doğrulamalar, yalnızca kullanıcının
-     oluşturabileceği anahtarlar, kararını gerektiren harici adımlar —
-     çalışmayı DURDURMADAN `hub/needs/<id>.json` kaydı olarak eklenir.
-     Kullanıcı sayfada formu doldurup gönderir.
+   - İHTİYAÇ MERKEZİ: projenin her dış ihtiyacı bir `hub/needs/<id>.json`
+     kaydıdır. Kayıt, yalnızca kullanıcının yapabileceğine dair bir gerekçe
+     (`onlyUser`, Bölüm 16.7) taşımıyorsa CLAUDE'UNDUR. Kullanıcı yalnızca
+     gerekçeli kayıtları görür, formu doldurup gönderir; çalışma bu sırada
+     durmaz.
    - Her kayıt, kullanıcıyı hiç bağlamı yokmuş gibi yönlendirir: ne
      gerektiği, neden gerektiği, hangi faz(lar)ı ve işleri beklettiği,
      ön koşullar, ADIM ADIM nereden bulunacağı (menü yolu + doğrudan link),
      kopyalanacak değerler, tuzaklar ve biçim doğrulamalı form alanları.
      Yazım kalitesi kuralları `hub/README.md`'dedir ve KESİNDİR.
-   - ÖNCEDEN TALEP: Plan onaylandığında fazların öngörülebilen tüm dış
-     ihtiyaçları hemen kayıt olarak açılır ve `phases` alanıyla fazlara
-     bağlanır. Plan ekranı sıradaki fazların eksiklerini öne çıkararak
-     kullanıcıyı faz gelmeden doldurmaya teşvik eder.
-   - Her kayıt eklendiğinde çalışma çıktısında AÇIKÇA duyurulur:
+   - ÖNCEDEN: plan onaylandığında fazların öngörülebilen tüm dış ihtiyaçları
+     listelenir. Claude kendininkilere hemen başlar. Kullanıcının adımları,
+     gerekçe başına bir tane olmak üzere olabildiğince az kayda toplanır ve
+     `phases` alanıyla fazlara bağlanır: tüm girişler bir arada, tüm
+     sözleşmeler bir arada. Böylece kullanıcı ilk faz gelmeden işini tek
+     oturuşta bitirir.
+   - Kullanıcı için eklenen her kayıt çalışma çıktısında AÇIKÇA duyurulur:
      "İhtiyaç Merkezi'ne ekledim: <başlık> — <link>" formatında tek satır.
      Sessizce eklenmez.
    - HER FAZ GEÇİŞİNDE (ve her session başında) `node hub/server.mjs
-     --status` çalıştırılır; gönderilmiş kayıtlar `hub/README.md`'deki akışla
-     işlenir: doğrulanır, değer hedefine (env/secrets/keys) taşınır, kayıt
+     --status` çalıştırılır. Claude'un kendi açık kayıtları yapılır;
+     gönderilmiş olanlar `hub/README.md`'deki akışla işlenir: gösterilmeden
+     yerine konur (Bölüm 16.8), gerçek bir çağrıyla kanıtlanır, kayıt
      `processed` (ya da düzeltme gerekçesiyle `rejected`) yapılır, inbox
-     girdisi silinir, bloklanan iş GERİYE DÖNÜK tamamlanır, ilgili TODO.md
-     kaydı kapatılır.
+     temizlenir, bloklanan iş GERİYE DÖNÜK tamamlanır, ilgili TODO.md kaydı
+     kapatılır.
    - Güvenlik: değerler yalnızca `hub/inbox/` altına yazılır (kendi
-     .gitignore'u ile repoya girmez) ve işlendikten sonra silinir. Kayıt
-     dosyaları, commit'ler, loglar ve sohbet çıktısı değer İÇERMEZ.
+     .gitignore'u ile repoya girmez) ve işlendikten sonra silinir. Claude o
+     klasörü asla açmaz. Kayıt dosyaları, commit'ler, loglar ve sohbet çıktısı değer İÇERMEZ.
      Sunucu yalnızca 127.0.0.1'den, oturum token'ı ile erişilebilir.
    - Bloklanan iş TODO.md'de de izlenir ve kayıt id'sine referans verir
      ("hub: play-service-account"); iki taraf birbirini gösterir.
    - CLAUDE.md'de Proje Merkezi'ne açık referans bulunur; session başı
      hatırlatmasında bekleyen kayıtlar link ile "senden şunlar
      bekleniyor" diye özetlenir.
-7. ÖNCE CLAUDE YAPAR — İhtiyaç Merkezi yalnızca Claude'un yapamadıkları
-   içindir. Bir kayıt açmadan önce Claude sırayla bir CLI'ı (gh, firebase,
+7. CLAUDE YAPAR. Her dış adım Claude'undur: önce bir CLI ile (gh, firebase,
    flutterfire, supabase, gcloud, xcrun, API anahtarıyla fastlane), sonra
-   bağlı bir MCP'yi, sonra kullanıcının giriş yapmış tarayıcısında Chrome
-   MCP'yi dener.
+   bağlı bir MCP ile, sonra kullanıcının giriş yapmış tarayıcısında Chrome
+   MCP ile. Kullanıcıya bir adım ancak `hub/SECRETS.md`'deki `onlyUser`
+   listesinden bir gerekçeyle kalır; `hub/server.mjs --status` başkasını
+   reddeder.
    - Sormadan: salt okunur ve yerel işler — konsollardan ID ve ayar okumak
-     (Bölüm 12.8'deki hesap kontrolünden sonra), anahtar ve şifreleri
-     yerelde doğrudan dosyaya üretmek (keystore, JWT secret'ları) ve proje
-     dışında hiçbir şeyi değiştirmeyen CLI çağrıları.
-   - Sohbette TEK onaydan sonra: kullanıcının hesaplarında bir şey
-     oluşturan ya da değiştiren her şey — projeler, uygulamalar ve
-     kaynaklar (Firebase, Play Console, App Store Connect, AdMob,
-     RevenueCat, Supabase, DNS), anahtar dosyası indirmek (her biri adı ve
-     kaynağıyla), konsol formu göndermek. Bunlar numaralı tek bir listede toplanır ("Chrome'da
-     şunları yapacağım: 1) … 2) … — onaylıyor musun?"), kullanıcı bir kez
-     cevaplar. Koşullar ve beyanlar kullanıcıya gösterilir, yalnızca açık
-     "evet"inden sonra kabul edilir.
-   - Yalnızca kullanıcı: giriş yapmak, şifreler, 2FA ve passkey'ler;
-     geliştirici ya da servis hesabı açmak; ödemeler ve ücretler; kimlik,
-     vergi, banka ve şirket doğrulaması; CAPTCHA; üçüncü taraf bir web
-     formuna secret yazmak. Gerisini Claude hazırlar (dosyalar hazır, doğru
-     sayfa açık), kayıt birkaç tıklamada biter.
-   - Secret'lar asla sohbetten, ekran görüntülerinden ya da sayfa
-     metninden geçmez. Anahtar dosyası indirilir ve doğrudan
-     `hub/inbox/files/<id>/` altına (geçici, gitignore'lu gelen kutusu)
-     taşınır. Konsolda gösterilen bir anahtar, ekranda açığa çıkarılmadan
-     konsolun kendi Kopyala butonuyla kopyalanır ve pano komutuyla
-     (macOS'ta `pbpaste`, Linux'ta `wl-paste` ya da `xclip -o`, Windows'ta
-     `Get-Clipboard`) `hub/inbox/` altına yazılır; ardından pano
-     temizlenir. Biçimi değeri yazdırmadan kontrol edilir (`jq -e`,
-     `grep -c`) ve normal akışla işlenir (Bölüm 16.6, `hub/README.md`).
-   - Claude'un kendi tamamladığı kayıtlar da yazılır: zaten işlenmiş,
-     `processedBy: "claude"` ve ne yapıldığını anlatan bir notla (asla
-     değer değil). Böylece hub kullanıcı adına neyin halledildiğini
-     gösterir ve iş gerekirse elle yeniden yapılabilir.
+     (Bölüm 12.8'deki hesap kontrolünden sonra), araç kurmak, anahtar ve
+     şifreleri yerelde doğrudan dosyaya üretmek ve proje dışında hiçbir şeyi
+     değiştirmeyen CLI çağrıları.
+   - KURULUM PAKETİ — bütün proje için tek "evet". Claude planlarken
+     kullanıcının hesaplarında bir şey oluşturan ya da değiştiren her şeyi
+     TEK numaralı listede toplar ve onay turunda gösterir: projeler,
+     uygulamalar ve kaynaklar (Firebase, Play Console, App Store Connect,
+     AdMob, RevenueCat, Supabase, DNS, GitHub), erişim anahtarları (her biri
+     adı ve yetkileriyle), indirilecek anahtar dosyaları (her biri
+     kaynağıyla), konsol formları. "Evet"ten sonra Claude hepsini bir daha
+     sormadan yapar. Liste ve tarih `docs/DECISIONS.md`'ye yazılır; sonraki
+     bir oturumda onay yeniden gerekirse listenin kalanı tek mesajda
+     onaylatılır. Sonradan çıkan bir adım sonraki listeye eklenir, asla tek
+     başına sorulmaz.
+     Koşullar ve beyanlar metinleriyle aynı listede durur ve ancak onlara
+     verilen açık bir "evet"ten sonra kabul edilir.
+   - ONAY, İŞİ DEVRETMEK DEĞİLDİR. "Kullanıcının onayı gerekiyor", "gizli bir
+     değer", "yalnızca bir kez gösteriliyor" ya da "yalnızca hesap sahibi
+     oluşturabilir", işi kullanıcıya bırakmanın gerekçesi DEĞİLDİR. Claude
+     onayı pakette alır, sonra anahtarı kullanıcının açık oturumunda kendisi
+     oluşturur.
+   - Yalnızca kullanıcı: giriş yapmak, şifreler, 2FA ve passkey'ler; hesap
+     açmak; ödemeler ve fiyatlar; kimlik, vergi, banka ve şirket doğrulaması;
+     sözleşmeler ve yasal beyanlar; CAPTCHA; üçüncü taraf bir web formuna
+     gizli değer yazmak ya da yüklemek; fiziksel cihazlar; yalnızca onun
+     bildiği bilgiler. Bir işin yalnızca bir parçası onunsa kayıt o parçayı
+     içerir, gerisini Claude yapar: hesabı o açar ve öder, anahtarı Claude
+     oluşturur. Dosyalar hazır, doğru sayfa açıktır; iş birkaç tıklamadır.
+   - Bir kayıt "erişim yok" demeden önce en az iki yol denenmiştir ve `why`
+     bunları yazar.
+   - Claude'un kendi tamamladığı kayıtlar, ne yapıldığını anlatan bir notla
+     (asla değer değil) `processedBy: "claude"` olarak işaretlenir. Böylece
+     hub kullanıcı adına neyin halledildiğini gösterir ve iş gerekirse elle
+     yeniden yapılabilir.
+8. GİZLİ DEĞERLERİ GÖRMEDEN TAŞIMAK. Claude kullanıcıdan asla anahtar, şifre
+   ya da token istemez. Kendisi de hiçbirini yazdırmaz, yazmaz, açmaz, ekran
+   görüntüsünü almaz. Her gizli değeri `hub/secret.mjs` ile taşır; her
+   servisin tarifi `hub/SECRETS.md`'dedir ve ilk anahtardan önce okunur.
+   - En iyisi hiç gizli değer olmamasıdır: aracın zaten açık oturumu, bir
+     açık anahtar, kısa ömürlü CI erişimi. İkincisi: Claude değeri bu
+     bilgisayarda üretir.
+   - Olmazsa değer CLI'dan, indirmeden ya da konsolun kendi Kopyala
+     butonundan `hub/inbox/`'a, oradan hedefine gider. Araç yalnızca
+     "kaydedildi, biçim doğru" der. Maskeli önizlemeyi, yanlış biçimi, iki
+     alanda aynı değeri ve git'in commit'leyeceği hedefleri reddeder; değeri
+     kullanan komutların çıktısında da onu gizler.
+   - Her anahtar çalıştığını kanıtlamak için bir kez kullanılır. Sonra inbox
+     temizlenir.
+   - `.claude/settings.json` (iskeletten gelir) inbox'ın, `.env`'in ve anahtar
+     dosyalarının okunmasını engeller. Claude bu kuralları asla gevşetmez ve
+     kendi izinlerini asla genişletmez.
+   - Sohbette, bir logda ya da commit'te görünen değer sızmış sayılır: Claude
+     bunu hemen söyler, değeri iptal eder ve yenisini oluşturur.
 
 ## 17. Çalışma Şekli (KESİN)
 
@@ -1320,19 +1446,21 @@
    1) `git init -b main`; docs/RULES.md + CLAUDE.md (indeks) + TODO.md +
       hub/ oluştur; ilk commit'i at; Proje Merkezi sunucusunu başlatıp
       linki ver
-   2) Başlangıç görüşmesini yap (Bölüm 17.8–17.9); cevapları
-      docs/PRODUCT.md ve docs/DECISIONS.md'ye yaz, CLAUDE.md'yi güncelle
+   2) Başlangıç görüşmesini yap (Bölüm 17.8–17.9): en fazla tek kısa tur;
+      cevapları ve varsayılanları docs/PRODUCT.md ve docs/DECISIONS.md'ye
+      yaz, CLAUDE.md'yi güncelle
    3) Seçilen yığın için araç (MCP/CLI) kontrolü yap — bkz. Bölüm 17.0.1
    4) Monorepo iskeletini yalnızca seçilen uygulamalarla kur (Bölüm 15.4 —
       `assets/repo/`) ve GitHub private reposunu bağla (Bölüm 15.10)
    5) Araştır, sonra TEK onay turu: ad ve paket adı, ASO kelimeleri,
-      reklam ve push planları, SEO kelimeleri (her biri yalnızca ilgiliyse)
-      ve bağımlılık grafiğiyle faz planı (Bölüm 17.8); "soru sorulmasın"
+      reklam ve push planları, SEO kelimeleri (her biri yalnızca ilgiliyse),
+      bağımlılık grafiğiyle faz planı, Claude'un kullanıcı adına verdiği
+      kararlar ve kurulum paketi (Bölüm 16.7, 17.8); "soru sorulmasın"
       modunda store hesapları ve Claude Design canvas'ı da (Bölüm 17.7)
-   6) Onaylanan planı PLAN.md indeksi + docs/plan/phase-XX dosyaları
-      olarak yaz; Claude'un kendisinin yapabildiklerini yap, kalanı
-      İhtiyaç Merkezi kaydı olarak aç (Bölüm 16.6–16.7); commit'le (Bölüm
-      17.3.3)
+   6) Onaylanan planı PLAN.md indeksi + her biri test matrisli (Bölüm 19)
+      docs/plan/phase-XX dosyaları olarak yaz; kurulum paketini uygula ve
+      yalnızca gerçekten kullanıcının olan işler için kayıt aç (Bölüm
+      16.6–16.8); commit'le (Bölüm 17.3.3)
    7) İşe başla — Claude Design seçildiyse arayüz fazları ancak tasarım
       onayından sonra başlar (Bölüm 3.6)
    Bu sıra, session erken kesilse bile kuralların kalıcı olmasını garanti
@@ -1354,23 +1482,26 @@
    - RevenueCat MCP: gelir modelinde satın alma varsa — ürünler,
      entitlement'lar, offering'ler ve deneyler.
    - GitHub CLI (`gh`): repo, Actions secret'ları ve release'ler.
+   - Dart ve Flutter MCP sunucusu (`dart mcp-server`): ekranlar yapılırken
+     test çalıştırmak, hot reload, çalışma zamanı hataları ve widget ağacı.
    - Claude Design: bu yaklaşım seçildiyse "Design" ve "Design System"
      türleriyle Artifact aracı (Bölüm 3.6).
-   Kontrol sonucu bana raporlanır: hangileri BAĞLI, hangileri EKSİK.
-   Eksik olanlar için benden kurulum/bağlantı İSTENİR — hangi aracın
-   hangi iş için gerektiği açıklanarak. O araca bağımlı işler eksik
-   araçla uydurularak yapılmaz: ya araç bağlanır ya da ihtiyaç
-   İhtiyaç Merkezi'ne (Bölüm 16.6), bloklanan iş TODO.md'ye yazılıp bana
-   bildirilir ve araç gerektirmeyen işlerle devam edilir. Mevcut araçlar ve durumları CLAUDE.md'ye
-   işlenir; sonraki session'lar bu listeden hangi araçların
-   kullanılabilir olduğunu bilir ve session başında hâlâ eksik olan
-   araç varsa bana tekrar hatırlatır.
-1. Bir işten emin değilsen ilerlemeden önce KESİNLİKLE soru sorarsın;
-   işin netliğini ayarlarsın. ANCAK sorular yalnızca başlangıç
-   görüşmesinde ve onay turunda (Bölüm 17.8–17.9), Bölüm 17.7'deki
-   kapılarda ve kullanıcı seçtiyse faz geçişlerinde (Bölüm 17.7) sorulur;
-   iş başladıktan sonra başka soru sorulmaz.
-2. Büyük işlerde önce kısa bir plan sunar, onayımı aldıktan sonra kodlarsın.
+   Claude eksik komut satırı araçlarını kendisi kurar (Homebrew, npm, `dart
+   pub global activate`). Yalnızca kullanıcının yapabileceği işler — giriş
+   yapmak, bir MCP sunucusunu bağlamak — hangi aracın ne için gerektiğini
+   anlatan birer satırla tek `console-sign-ins` kaydında toplanır. Sonuç tek
+   kısa tabloyla raporlanır. Eksik araca bağlı iş uydurulmaz: ihtiyaç
+   İhtiyaç Merkezi'ndedir, bloklanan iş TODO.md'dedir ve geri kalan her şeyle
+   devam edilir. Mevcut araçlar ve durumları CLAUDE.md'ye işlenir; sonraki
+   session'lar oradan okur ve hâlâ eksik bir araç varsa session başında bana
+   tekrar hatırlatır.
+1. Belirsizlik çözülür, devredilmez. Bir şey net değilse Claude Bölüm
+   17.13'teki basamakları iner ve karar verir (Bölüm 17.12). Sorular
+   yalnızca başlangıç turunda ve onay turunda (Bölüm 17.8–17.9), Bölüm
+   17.7'deki kapılarda ve kullanıcı istediyse faz geçişlerinde sorulur.
+2. Onaylı planın içindeki iş için yeniden onay gerekmez. Kullanıcının
+   sonradan istediği büyük bir iş için kısa bir plan sunulur ve kurulum
+   paketi dahil tek onay alınır; sonra iş sonuna kadar yürür.
 3. Fazlandırma kuralı: Projeyi fazlara böldüysen, HER FAZI oldukça detaylı
    yazarsın — çünkü fazları subagent'lar uygulayacaktır ve subagent senin
    kafandaki bağlamı bilmez. Her faz tanımı şunları içerir:
@@ -1380,7 +1511,9 @@
    - İlgili DB tabloları / API'ler / kanal yapıları
    - Uyulacak kurallar (bu dokümandan ilgili bölüm referanslarıyla:
      300 satır limiti, i18n, tema, back tuşu vb.)
-   - Fazın "bitti" sayılma kriterleri (test edilecek senaryolar dahil)
+   - Test matrisi: koddan önce yazılan normal, edge ve negatif durumlar ile
+     testleri (Bölüm 19)
+   - Fazın "bitti" sayılma kriterleri
    - Önceki fazlardan gelen bağımlılıklar ve sonraki faza devredilenler
 3.1. KESİŞEN KONULAR faz tanımına SOMUT olarak yazılır — sadece bölüm
    referansı vermek YETERSİZDİR. Ekran/özellik içeren her fazda şu
@@ -1401,6 +1534,8 @@
    - Bildirim: bu faz bildirim üretiyor/dinliyor mu; payload route'u ve
      tıklama hedefi.
    - RLS/güvenlik: bu fazın dokunduğu tablolar için politika etkisi.
+   - Anahtarlar ve hesaplar: bu fazın neye ihtiyacı var ve kim alacak; Claude
+     (tarifiyle) ya da kullanıcı (`onlyUser` gerekçesiyle).
    - Admin panel senkronu: bu faz panelde yönetim ekranı gerektiriyor mu
      (Bölüm 7.6).
    - CLAUDE.md/TODO.md güncellemesi: bu faz sonunda hangi bölümlerin
@@ -1415,8 +1550,9 @@
    kullanıcı detayına avatar alanı eklenecek."
 3.2. Ana session, subagent çıktısını denetlerken (Bölüm 17.4) bu kontrol
    listesini de doğrular: fazda tanımlı event'ler/metinler/davranışlar
-   kodda gerçekten var mı? Eksikse faz TAMAMLANMAMIŞTIR; eksik
-   tamamlatılmadan sonraki faza geçilmez.
+   kodda gerçekten var mı? Test matrisinin her satırının, edge ve negatif
+   satırlar dahil, çalışmış ve geçmiş bir testi var mı? Eksikse faz
+   TAMAMLANMAMIŞTIR; eksik tamamlatılmadan sonraki faza geçilmez.
 3.3. PLAN.md ZORUNLUDUR — plan dosyada yaşar, sohbette değil:
    - Fazlar onaylandıktan sonra plan repoya yazılır ve commit'lenir.
      Plan sohbet mesajı olarak kalmaz; session kesilse bile repodadır.
@@ -1450,6 +1586,8 @@
      kaba tahmini (paralel çalışan gruplar dikkate alınır).
    - Bu fazda TODO.md'ye / İhtiyaç Merkezi'ne eklenen kayıt sayısı ve
      bekleyen ihtiyaç varsa linkiyle hatırlatma.
+   - Bu fazın testleri tek satırda: kaç normal, edge ve negatif durum, kaçı
+     elle ve buldukları hatalar.
    - Claude'un bu fazda kendi verdiği kararlar, her biri tek satır
      (ayrıntısı docs/DECISIONS.md'de, Bölüm 17.12).
    Özet, karar başına bir satır dışında 5-8 satırı geçmez; detay
@@ -1502,24 +1640,25 @@
 5. Subagent (Task/alt görev ajanı) çalıştırırken model olarak SONNET
    kullanırsın; subagent'lara opus atanmaz. Bu tercih maliyet/hız dengesi
    içindir ve tüm subagent görevlerinde geçerlidir.
-6. Sorular EN BAŞTA sorulur: Bölüm 17.8'deki liste dahil, plana ve fazlara
-   dair TÜM sorular ve onaylar (reklam yerleşim planı, ASO kelimeleri,
-   bundle id vb.) proje başlamadan sorulur: kararlar görüşme turlarında,
-   onaylar TEK bir onay turunda (Bölüm 17.8–17.9). Cevaplar alınıp
-   kaydedildikten sonra (docs/PRODUCT.md, docs/DECISIONS.md, CLAUDE.md'den
-   referanslı) iş başlar.
-7. Faz geçişlerinde soru sorulup sorulmayacağı başlangıç görüşmesindeki
-   seçime uyar (Bölüm 17.8); seçim CLAUDE.md'ye ve docs/DECISIONS.md'ye
-   yazılır:
-   - "Soru sorulmasın" (varsayılan ve önerilen): kullanıcı planı
-     onayladıktan sonra Claude bir daha soru sormaz; bu yüzden plan en
+6. Sorular EN BAŞTA sorulur ve azdır: kullanıcıya ait kararlar için tek kısa
+   tur (Bölüm 17.8) ve geri kalan her şey — plan, adlar, kelimeler, reklam
+   yerleşimi, Claude'un verdiği kararlar ve kurulum paketi — için TEK onay
+   turu. Cevaplar kaydedildikten sonra (docs/PRODUCT.md, docs/DECISIONS.md,
+   CLAUDE.md'den referanslı) iş başlar.
+7. Kullanıcı istemedikçe faz geçişlerinde soru sorulmaz; mod CLAUDE.md'ye ve
+   docs/DECISIONS.md'ye yazılır:
+   - "Soru sorulmasın" (varsayılan; sorulmaz, onay turunda gösterilir):
+     kullanıcı planı onayladıktan sonra Claude bir daha soru sormaz; bu yüzden plan en
      baştan eksiksiz yapılır (Bölüm 17.11). Not şöyle düşülür: "Fazlar
      arası soru yok: tüm sorular en başta, planlama sırasında sorulur."
      Kullanıcıya gereken her şey onay turuna alınır; store hesapları
      (Bölüm 12.8) ve Claude Design seçildiyse tasarım onayı (Bölüm 3.6)
      dahil. Kullanıcı ayrılmadan önce Claude yalnızca onun yapabileceği
      işleri listeler, böylece sonra hiçbir şey takılmaz (Claude'un
-     kullanacağı CLI'lara ve konsollara giriş, ödemeler, doğrulamalar).
+     kullanacağı CLI'lara ve konsollara giriş, ödemeler, doğrulamalar) ve
+     izin modunu hatırlatır: izin soran bir modda çalışma ilk soruda durur.
+     Modu kullanıcı seçer (auto mode ya da izin listesi için
+     `/fewer-permission-prompts`); Claude asla değiştirmez.
      Plan sonra SONUNA KADAR kesintisiz yürür; yolda çıkan her şeye Claude
      kendisi karar verir ve bildirir (Bölüm 17.12).
    - "Faz geçişlerinde sorulsun": bir faz ya da paralel grup bittiğinde,
@@ -1528,9 +1667,9 @@
      seferde sorabilir. Cevaba bağlı fazlar bekler; bağımsız fazlar devam
      eder. Faz ortasında asla sorulmaz; subagent'lar kullanıcıya soru
      sormaz.
-   İki modda da bir fazda öngörülmeyen ciddi bir engel çıkarsa (eksik
-   erişim bilgisi, çelişen gereksinim gibi ilerlemeyi imkansız kılan
-   durumlar) o iş atlanmaz, uydurulmaz; ihtiyaç İhtiyaç Merkezi'ne yazılır
+   İki modda da bir fazda öngörülmeyen ciddi bir engel çıkarsa (süresi dolan
+   bir giriş, çelişen gereksinim gibi ilerlemeyi imkansız kılan durumlar) o
+   iş atlanmaz, uydurulmaz; ihtiyaç İhtiyaç Merkezi'ne yazılır
    (Bölüm 16.6), iş TODO.md'ye bağlanır ve araç/bilgi gerektirmeyen
    işlerle devam edilir. Yalnızca projenin TAMAMI bloklandıysa bana
    sorulur ve durum gerekçesiyle açıklanır. İki güvenlik kapısı iki modda
@@ -1539,65 +1678,76 @@
    (Bölüm 3.6). "Soru sorulmasın" modunda ikisi de onay turunda netleşir;
    yine de biri ortaya çıkarsa yalnızca etkilenen iş İhtiyaç Merkezi
    kaydı olarak bekler, gerisi devam eder.
-8. Başlangıç kararları, Bölüm 17.9'daki yöntemle sorulur (cevaplar
-   `docs/PRODUCT.md`'ye, kararlar `docs/DECISIONS.md`'ye yazılır; ikisi de
-   CLAUDE.md'den referanslanır):
-   - 1. tur, kapsam: platformlar (iOS + Android ya da yalnızca biri);
-     backend (Supabase Cloud, kullanıcının sunucusunda self-hosted
-     Supabase, Firebase, backend yok ya da kullanıcının kendi API'si —
-     Bölüm 13.11); web varlığı (yok, landing page, tam site, ikisi —
-     Bölüm 6); gelir modeli (Bölüm 8.11).
-   - 2. tur, yalnızca 1. turun gerekli kıldıkları: admin panel ve giriş
-     yöntemi (yalnızca backend varsa — Bölüm 7.1, 5.4); web ve panel için
-     hosting (yalnızca varsa — Bölüm 1, 7.3); backend bölgesi ya da
-     sunucusu; hesaplar ve misafir modu (Bölüm 5.7); yalnızca telefon mu,
-     tablet de mi (tablet, iPad ve tablet ekran görüntüsü setleri ekler —
-     Bölüm 11.3); dosya saklanıyorsa storage (R2 ya da Supabase Storage —
-     Bölüm 1, 13.8).
-   - 3. tur, ürün: desteklenecek diller ve varsayılan dil (Bölüm 2.5,
-     11.4, 12.2); hedef ülkeler ve bilinen rakipler (Bölüm 11.1); hedef
-     kitle, çocukların dahil olup olmadığı da (Bölüm 8.12); push
-     bildirimleri (Bölüm 9); marka adı fikri, alan adı, logo ya da renkler
-     (Bölüm 8.4, 10).
-   - 4. tur, tasarım ve çalışma biçimi: tasarım yaklaşımı (Bölüm 3.5); v1
-     özellik kapsamı (Claude fikirden bir liste önerir, kullanıcı
-     işaretler); Claude'un fazlar arasında soru sorup sormayacağı (Bölüm
-     17.7); yayın sonrası operasyon ve otonomi seviyesi (Bölüm 18.2).
+8. Başlangıç kararları. Claude karar verir, kullanıcı düzeltir. Bir soru
+   ancak karar kullanıcınınsa, sonradan geri alması pahalıysa VE fikir onu
+   cevaplamıyorsa sorulur. Cevaplar `docs/PRODUCT.md`'ye, kararlar
+   `docs/DECISIONS.md`'ye yazılır; ikisi de CLAUDE.md'den referanslanır:
+   - Sorulanlar, en fazla dört soruluk TEK turda: backend (Bölüm 13.11);
+     gelir modeli (Bölüm 8.11); web varlığı ve admin panel (Bölüm 6, 7.1);
+     diller ve hedef ülkeler (Bölüm 2.5, 11.4).
+   - En fazla dört soruluk ikinci tur ancak bir cevap makul varsayılanı
+     olmayan bir şey açarsa yapılır: self-hosted Supabase'in sunucusu,
+     kullanıcının kendi API'sinin yığını, çocuklara yönelik bir fikir, sağlık
+     ya da para gibi düzenlemeye tabi bir alan, mevcut bir marka ya da
+     tasarım.
+   - Geri kalan her şey bu tablodaki varsayılanı alır ve SORULMAZ:
+
+   | Karar | Varsayılan |
+   |---|---|
+   | Platformlar | iOS + Android |
+   | Admin panel girişi | Google, bir yönetici e-posta listesiyle sınırlı (Bölüm 5.4) |
+   | Web ve panelin hosting'i | kullanıcının hosting'i yoksa Firebase Hosting (Bölüm 7.3) |
+   | Backend bölgesi | ana pazara en yakın (Bölüm 13.11) |
+   | Hesaplar | önce misafir modu, giriş yalnızca hesap özellikleri için (Bölüm 5.7) |
+   | Ekranlar | telefon için tasarlanır, her boyutta çalışır (Bölüm 4.8) |
+   | Dosya depolama | kullanıcılar dosya saklıyorsa R2, yoksa hiç (Bölüm 13.8) |
+   | Varsayılan dil | global uygulamada İngilizce, tek ülkede o ülkenin dili (Bölüm 2.5) |
+   | Hedef kitle | genel, çocuklara yönelik değil (Bölüm 8.12) |
+   | Push bildirimleri | uygulamanın söyleyecek değerli bir şeyi varsa evet (Bölüm 9.5) |
+   | Marka, ad, renkler | Claude önerir, kullanıcı onay turunda seçer (Bölüm 8.4) |
+   | Tasarım yaklaşımı | varsa Claude Design, yoksa kodda (Bölüm 3.5) |
+   | v1 kapsamı | ana değeri veren en küçük küme; gerisi "sonra" diye listelenir |
+   | Fazlar arası soru | yok (Bölüm 17.7) |
+   | Yayın sonrası operasyon | ilk production yayınından sonra önerilir (Bölüm 18) |
+
    - Onay turu, Claude'un araştırmasından sonra, tek mesajda: benzersizlik
      kontrolü yapılmış uygulama adı ve paket adı adayları (Bölüm 8.4,
      11.1); ASO kelimeleri; reklam yerleşim planı (yalnızca reklam varsa —
      Bölüm 8.5); push stratejisi (yalnızca push varsa — Bölüm 9.5); SEO
      kelimeleri (yalnızca web sitesi varsa — Bölüm 10.4); faz planı (Bölüm
-     17.2); "soru sorulmasın" modunda ayrıca Claude'un konsollardan
-     okuduğu store hesapları ve Claude Design canvas'ı (Bölüm 17.7).
-   - Yayın hesapları `store-accounts` kaydıyla netleşir; Claude
-     yapabildiğinde bu kaydı konsollardan kendisi doldurur (Bölüm 12.8).
+     17.3); "Senin yerine karar verildi": kullanılan her varsayılan,
+     gerekçesi ve sonradan değiştirmenin maliyetiyle; kurulum paketi (Bölüm
+     16.7); yalnızca kullanıcının yapabileceklerinin kısa listesi; "soru
+     sorulmasın" modunda ayrıca store hesapları ve Claude Design canvas'ı
+     (Bölüm 17.7). Tek soruyla kapanır: hepsini onayla ya da değişiklikle
+     onayla.
    - Asla sorulmaz: kullanıcının zaten söyledikleri; zorunlu parçalar
-     (Firebase Analytics + Crashlytics, i18n, testler, release
-     otomasyonu); Claude'un kendisinin öğrenebileceği bilgiler (adın
-     store'larda boş olması, FTPS desteği, alan adının müsaitliği).
-   ERİŞİM BİLGİLERİ (FTP şifresi, R2 anahtarları, API key'ler, store
-   hesap dosyaları) sohbetten İSTENMEZ — Claude kendisi alır ya da İhtiyaç
-   Merkezi kaydı açar (Bölüm 16.6–16.7); sorular yalnızca karar ve onaylar
-   içindir.
+     (Firebase Analytics + Crashlytics, i18n, testler, release otomasyonu);
+     Claude'un kendisinin öğrenebileceği bilgiler (boş adlar, müsait alan
+     adları, plan sınırları, hesap ID'leri); devam edip etmeyeceği.
+   ERİŞİM BİLGİLERİ (şifreler, API key'ler, token'lar, anahtar dosyaları) ne
+   sohbette ne formda İSTENİR: Claude onları görmeden kendisi alır (Bölüm
+   16.8).
 9. Başlangıç görüşmesi yöntemi:
    - Sormadan önce Claude, kullanıcının fikrinde ve mesajlarında zaten
-     bulunan her cevabı çıkarır ve onları asla yeniden sormaz.
+     bulunan her cevabı çıkarır ve onları asla yeniden sormaz. Kullanıcı
+     "sen karar ver" dediyse ya da soracak bir şey kalmadıysa tur hiç
+     yapılmaz.
    - Sorular, varsa yapılandırılmış soru aracıyla sorulur (Claude Code:
-     AskUserQuestion): tur başına en fazla 4 soru ve soru başına 2–4
-     seçenek; en iyi pratik seçenek ilk sırada ve "(Önerilen)" işaretli,
-     her seçeneğin ne anlama geldiği ve maliyeti tek satırda. Araç yoksa
-     önerilen varsayılanla numaralı bir liste. Serbest metin her zaman
-     mümkündür.
-   - Turlar UYARLANIR: her tur yalnızca önceki cevapların gerekli kıldığını
-     sorar. Web sitesi yok → hosting, SEO ya da landing sorusu yok;
-     backend yok → panel, bölge ya da hesap sorusu yok; reklam yok →
-     reklam sorusu yok; tek dil → varsayılan dil sorusu yok.
-   - Önerilen seçenekler bu dokümanın kurallarına ve güncel store
-     politikalarına uyar; her zaman "Önerilen"i seçen bir kullanıcı da
+     AskUserQuestion): her birinde 2–4 seçenek, en iyi pratik seçenek ilk
+     sırada ve "(Önerilen)" işaretli, her seçeneğin ne anlama geldiği ve
+     maliyeti tek satırda. Araç yoksa önerilen varsayılanla numaralı bir
+     liste. Serbest metin her zaman mümkündür.
+   - Yalnızca ilgili olan sorulur. Web sitesi yok → hosting, SEO ya da
+     landing sorusu yok; backend yok → panel, bölge ya da hesap sorusu yok;
+     reklam yok → reklam sorusu yok.
+   - Önerilen seçenekler ve varsayılanlar bu dokümanın kurallarına ve güncel
+     store politikalarına uyar; her zaman "Önerilen"i seçen bir kullanıcı da
      eksiksiz ve uyumlu bir proje alır.
-   - Son turdan sonra Claude kararları 5–10 satırda özetler ve
-     araştırmaya geçer; kullanıcı yine de herhangi bir satırı düzeltebilir.
+   - Bir başlangıç sorusu cevapsız kalırsa Claude önerilen seçenekle devam
+     eder, bunu bir kez söyler ve "Senin yerine karar verildi" altına yazar.
+     Bu, onay turuna asla uygulanmaz: açık bir "evet" olmadan kullanıcının
+     hesaplarında hiçbir şey oluşturulmaz ya da değiştirilmez.
 10. Konuşma dili: Claude kullanıcıyla HER mesajda kullanıcının dilinde
    konuşur — sorular ve soru aracının seçenek etiketleri, planlar,
    özetler, durum raporları, İhtiyaç Merkezi kayıtları ve hub — skill
@@ -1613,9 +1763,10 @@
    tema, router, hata yönetimi ve zorunlu güncelleme (Bölüm 4.4); yasal
    sayfalar (Bölüm 6.5); gizlilik beyanları ve privacy manifest (Bölüm
    8.9); hesap varsa hesap silme (Bölüm 5.5); her dil için store
-   listeleri, ekran görüntüleri ve release otomasyonu (Bölüm 11, 12); App
-   Review notları (her özelliğe nasıl ulaşılır, premium nasıl test
-   edilir); ve Claude Design seçildiyse tasarım fazı ve onay kapısı (Bölüm
+   listeleri, ekran görüntüleri ve release otomasyonu (Bölüm 11, 12); store
+   formları ve çalışan bir inceleme erişimi (Bölüm 8.15); davranış içeren her
+   fazda dolu bir test matrisi (Bölüm 19); yayından önceki güvenlik fazı
+   (Bölüm 20); ve Claude Design seçildiyse tasarım fazı ve onay kapısı (Bölüm
    3.6). Bunlardan biri eksik olan plan eksiktir ve sunulmadan önce
    düzeltilir. Plan sunulmadan önce Claude her fazı tek tek gözden geçirir
    ve fazın doğurabileceği her kararı netleştirir: ya gerekçesiyle faz
@@ -1639,13 +1790,29 @@
      geri alınacağı). Her faz özeti o fazın kararlarını tek satırda
      listeler (Bölüm 17.3.4), iş sonu raporu hepsini listeler ve sonraki
      session, kullanıcının son baktığından beri verilen kararlarla başlar.
+13. EN SON SOR. Claude her sorudan, kullanıcı için açacağı her kayıttan ve her
+   "lütfen şunu yap" cümlesinden önce şu basamakları iner ve işe yarayan ilk
+   basamakta durur:
+   1) Zaten cevaplandı mı — kullanıcının mesajlarında, docs/PRODUCT.md,
+      docs/DECISIONS.md, docs/RELEASE.md ya da hub'da?
+   2) Bakılabilir mi — kodda, bir CLI, MCP, konsol ya da web ile?
+   3) Üretilebilir mi — bir anahtar, şifre, test verisi, projenin kendi
+      uygulamasında bir test hesabı?
+   4) Karar verilebilir mi — Bölüm 17.12 ile?
+   5) Görmeden alınabilir mi — `hub/SECRETS.md` ile?
+   6) İş bir sandbox, test anahtarı ya da sahte değerle ilerleyip gerçek
+      değeri sonra alabilir mi?
+   Ancak bundan sonra `onlyUser` gerekçeli bir kayda ya da sonraki paketin
+   bir satırına dönüşür. Claude sohbette, kullanıcının zaten onayladığı iş
+   için "anahtarı gönder", "buraya yapıştır", "kontrol eder misin", "devam
+   edeyim mi" ya da "… yapmamı ister misin" yazmaz.
 
 ## 18. Yayın Sonrası Operasyon (AÇIKSA KESİN)
 
 1. Kapsam ve seçim: ilk production yayınından sonra isteğe bağlı bir
    günlük operasyon rutini uygulamayı sağlıklı tutar ve büyütür: çökmeler,
-   store vitals verileri, analitik, yorumlar ve ASO. Kickoff'ta seçilir
-   (Bölüm 17.8) ya da sonradan açılır. Seçim ve otonomi seviyesi
+   store vitals verileri, analitik, yorumlar ve ASO. Claude onu o yayından
+   sonra bir kez önerir ya da kullanıcı isteyince açar. Seçim ve otonomi seviyesi
    `docs/OPS.md` ve `ops/config.json` dosyalarına yazılır.
 2. Otonomi seviyeleri (kullanıcı birini seçer; varsayılan `fix-to-testing`):
    - `observe`: veri toplar, çökmelere not düşer, raporu yazar. Kod
@@ -1761,3 +1928,104 @@
    biter. Çok ajanlı çalışma yalnızca kök neden analizi, kod incelemesi ve
    haftalık değerlendirme için kullanılır; rapor hangi modun kullanıldığını
    yazar.
+
+## 19. Test Durumları: Edge ve Negatif (KESİN)
+
+1. Testler koddan ÖNCE tasarlanır. Davranış ekleyen her fazın dosyasında bir
+   TEST MATRİSİ bulunur (`PHASE.template.md`): durum başına bir satır; türü,
+   durumu, beklenen sonucu ve onu kanıtlayan testi yazar.
+   - Normal: olağan yol.
+   - Edge: geçerli ama uç — boş, ilk, son, sınır ve bir fazlası, yavaş, iki
+     kez, gece yarısı, en uzun dilde, en küçük ekranda.
+   - Negatif: ÇALIŞMAMASI gereken ya da ters giden — geçersiz girdi, izin
+     yok, başkasının verisi, kopan bağlantı, iptal ya da iade edilen satın
+     alma.
+   Yalnızca normal yolu test edilen özellik bitmiş değildir.
+2. Ne kadar: her girdinin, her durum değişikliğinin ve fazın dokunduğu bu
+   dokümandaki her "asla"nın en az bir edge ve bir negatif satırı vardır ve
+   ikisi birlikte normal satırlardan fazladır. Davranış içermeyen faz
+   (metinler, store listesi) bunun yerine "yok — gerekçe" yazar.
+3. Durumlar nereden gelir: `docs/TESTING.md`'deki katalog
+   (`TESTING.template.md`'den) faz planlanırken alan alan gezilir.
+   Teknikler: denklik sınıfları, sınır değerler (0, 1, en çok, en çok + 1),
+   karar tabloları, izinli ve izinsiz durum geçişleri, projenin kendi
+   hatalarından, çökme raporlarından ve yorumlardan hata tahmini.
+4. Negatif test yalnızca "çökmedi"yi değil sonucun tamamını kanıtlar:
+   kullanıcının dilinde doğru mesaj, hiçbir şeyin yazılmaması,
+   ücretlendirilmemesi ya da gönderilmemesi, çalışan bir çıkış yolu (tekrar
+   dene, geri) ve hata koduyla `x_failed` event'i (Bölüm 14.5).
+5. Parçası bulunan her projede her zaman test edilir:
+   - Erişim kuralları: kullanıcı verisi olan her tabloda başka bir kullanıcı
+     ve çıkış yapmış bir istemci satırı ne okuyabilir ne değiştirebilir
+     (`rls_test.sql.template`). Engellenen okuma, güncelleme ya da silme
+     HATA VERMEZ, 0 satıra dokunur; bu yüzden test satırın değişmediğine de
+     bakar. Firebase'de aynısı kural emülatörüyle.
+   - Edge Function'lar: token yok 401, başkasının id'si 403, bozuk gövde
+     400, dev gövde 413, çok fazla çağrı 429, aynı çağrı iki kez; ve hiçbir
+     şey yazılmaz.
+   - Satın alma: iptal, beklemede, reddedildi, iade edildi, süresi doldu,
+     geri yüklenecek bir şey yokken geri yükleme, ortada kapanan uygulama.
+   - Ağ: çevrimdışı, cevap yok, 500, bozuk JSON, sunucu kaydettikten sonra
+     kopan bağlantı.
+   - Oturum: süresi dolmuş, iptal edilmiş, aynı telefonda ikinci kullanıcı,
+     yarıda kalan hesap silme.
+   - Zorunlu güncelleme: eşit, bir altı, bir üstü ve 1.10.0'a karşı 1.9.0.
+   - Push ve deep link: eksik alanlar, silinmiş hedef, başkasının hedefi,
+     çıkış yapılmış hâl; uygulamanın üç durumunda da (Bölüm 9.4).
+   - Admin panel: API'yi doğrudan çağıran normal bir kullanıcı.
+   - Store'daki önceki sürümün üstüne, gerçek eski veriyle güncelleme.
+6. Seviyeler: kurallar ve sınırlar için unit test, her ekran durumu için
+   widget test, yalnızca asla bozulmaması gereken birkaç akış için yolculuk
+   testi (`integration_test`), backend için pgTAP ve `deno test`. Gerçek
+   cihaz isteyen durum gerekçeli bir `elle:` satırıdır; sonucu faz dosyasına
+   yazılır.
+7. Bir test kırılabilmelidir. Her kritik negatif testte koruma bir kez
+   kaldırılır, testin kırmızıya döndüğü görülür ve koruma geri konur. Yeşil
+   sonuç almak için test asla atlanmaz, zayıflatılmaz ya da silinmez;
+   kararsız test geçene kadar tekrarlanmaz, düzeltilir.
+8. Her hata, onu yeniden üreten bir testle başlar ve hatanın sınıfı
+   `docs/TESTING.md`'de bir satır olur; böylece sonraki özellik de ona karşı
+   denetlenir.
+9. Kapılar: biten bir fazda edge ya da negatif durum yoksa ya da bir durumun
+   var olan bir testi yoksa `node hub/server.mjs --status` hata verir. CI
+   her push'ta tüm testleri çalıştırır. `release.sh` önce analyze ve testleri
+   çalıştırır, geçmezlerse hiçbir şey derlemez; bunu atlatan bir seçenek
+   yoktur.
+10. Faz özeti sayıları yazar (Bölüm 17.3.4) ve bulunan hata iyi haberdir:
+   gizlenmez, testiyle birlikte bildirilir.
+
+## 20. Güvenlik Temeli (KESİN)
+
+1. Yayından önce bir güvenlik fazı vardır. Claude bu bölümü ve OWASP mobil
+   kontrol listesini (MASVS) baştan sona gezer, tehditleri, bulguları ve
+   kararları `docs/SECURITY.md`'ye yazar ve açık olanı düzeltir. Sonrasında
+   girişe, paraya, dosyalara ya da başkasının verisine dokunan her özellik
+   planlanırken aynı gözle incelenir.
+2. Cihazda: oturum token'ları ve kişisel veri Keychain ya da Keystore'da
+   durur (`flutter_secure_storage`; Supabase'de oturum deposu olarak), asla
+   düz tercihlerde, loglarda, analytics'te, çökme raporlarında ya da
+   bildirimlerde değil. Yedeklere girmezler. Yalnızca HTTPS; ağ güvenlik
+   ayarında ya da App Transport Security'de istisna yoktur.
+3. Sunucu istemciye asla güvenmez: fiyat, rol, premium ve sınırlar sunucuda
+   belirlenir. Her tablonun erişim kuralı vardır; yükseltilmiş yetkiyle
+   çalışan fonksiyonlar `search_path`'lerini sabitler ve çağıranı denetler.
+   Pahalı ya da kötüye kullanılabilir çağrılarda istek sınırı ve uygun
+   yerde App Check (Play Integrity, App Attest) bulunur.
+4. Bağımlılıklar: lock dosyaları commit'lenir ve CI tam olarak onları kurar.
+   Yeni bir paket önce incelenir (bakımı sürüyor mu, yayıncısı, lisansı,
+   izinleri, privacy manifest'i). Üçüncü taraf GitHub Action'ları bir
+   commit'e sabitlenir ve yalnızca gereken yetkiyi alır. Ayda bir
+   güncellemeler ve bilinen açıklar kontrol edilir, testlerden sonra tek
+   commit'te uygulanır.
+5. Anahtarlar: her birinin en dar yetkisi ve tek bir amacı vardır;
+   geliştirme ve production farklı anahtar kullanır. `docs/SECURITY.md` her
+   anahtarı listeler: ne için, nerede, nasıl yenilenir, ne zaman biter
+   (Sign in with Apple secret'ı: 6 ay); asla değerini değil. 30 gün içinde
+   bitecek olan, bir şeyi bozmadan yenilenir.
+6. Kişilerin hakları: veri dışa aktarma ve silme çalışır ve test edilir,
+   onay tarihi ve sürümüyle saklanır, artık gerekmeyen veri bir takvime göre
+   silinir (GDPR, KVKK). Gizlilik politikası veri alan her servisin adını
+   yazar.
+7. Bir şey sızarsa: önce iptal, sonra araştırma. Kullanıcıya ne olduğu, neyin
+   iptal edildiği ve kullanıcıların bilgilendirilmesinin gerekip
+   gerekmediği hemen söylenir.

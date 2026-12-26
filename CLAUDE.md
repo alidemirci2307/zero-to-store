@@ -33,14 +33,17 @@ roadmap + Needs Center) shows the user everything.
 .claude-plugin/marketplace.json   single-repo marketplace, plugin "source": "./"
 commands/kickoff.md               /zero-to-store:kickoff (routes EN/TR, passes $ARGUMENTS)
 skills/zero-to-store/SKILL.md     entry point; portable frontmatter only (name, description, license, metadata)
-  references/rules.md | rules.tr.md     18-section rule set, EN + TR, structurally identical (18 = post-launch operations)
-  assets/repo/                    monorepo skeleton copied into user projects (release.sh, scripts/release/, workflows, pnpm, gitignore/gitattributes without dot)
-  assets/project-hub/             server.mjs + lib/{needs,plan,ops}.mjs + public/ (vanilla JS, i18n.js EN/TR; tabs Plan / Needs / Operations) + README.md + examples/needs/*.json
+  references/rules.md | rules.tr.md     20-section rule set, EN + TR, structurally identical (18 = post-launch operations, 19 = edge/negative tests, 20 = security)
+  references/store-facts.md       dated store requirements with official links (English only) → docs/STORE_FACTS.md in projects
+  assets/repo/                    monorepo skeleton copied into user projects (release.sh, scripts/release/, workflows, pnpm, gitignore/gitattributes without dot, claude-settings.json → .claude/settings.json)
+  assets/project-hub/             server.mjs + secret.mjs + lib/{needs,plan,ops,status,secrets,secret-checks,clipboard,vault}.mjs + public/ (vanilla JS, i18n.js EN/TR; tabs Plan / Needs / Operations) + README.md + SECRETS.md + examples/needs/*.json
   assets/store-screenshots/       capture.sh (flutter drive) + render.mjs/frame.css (headless Chrome) + Dart templates + config
   assets/templates/               Fastfile, fastlane-store-helpers.rb, Gemfile, testers.txt, beta_review_info.json, htaccess-spa, CHANGELOG
-  assets/templates/*.template.md + tr/   CLAUDE/PLAN/PHASE/TODO/DAILY_OPS/DESIGN_BRIEF in EN and TR; ops-config.json.template
-scripts/validate.sh               all checks (run before every commit)
+  assets/templates/*.template.md + tr/   CLAUDE/PLAN/PHASE/TODO/TESTING/DAILY_OPS/DESIGN_BRIEF in EN and TR; ops-config.json.template, rls_test.sql.template
+tests/                            node --test (hub, secret tool, release scripts) + store_helpers_test.rb; mostly edge and negative cases
+scripts/validate.sh               all checks incl. tests (run before every commit, ~15 s)
 scripts/check-parity.mjs          EN/TR structure check (rules, templates, README)
+scripts/check-refs.mjs            every "Section N.M" and template name in the texts exists
 scripts/release.sh                release THIS repo (bump, changelog, tag vX.Y.Z, push)
 .github/workflows/ci.yml          validate.sh + `claude plugin validate .`
 .github/workflows/release.yml     on tag v*: GitHub Release with CHANGELOG notes + skill zip
@@ -59,10 +62,14 @@ install.sh                        manual install (non-plugin)
 | Web/panel deploy on **tag**, not on every main push; main push runs CI only; rollback = re-run deploy workflow with an old tag | Versioned, reversible deploys |
 | Mobile: `internal` (Play internal + closed testing "testers", TestFlight external group "testers" auto-created) → `promote` (same build to production, no rebuild) → `production` only for hotfix | Build once, promote |
 | Store account safety: `store-accounts` need record first (Claude fills it from the consoles, the user confirms). Claude stops and asks if a console shows multiple accounts (one of the two gates of rules Section 17.7). In "no questions" mode the accounts are confirmed in the approval round; afterwards Claude works only in the account whose IDs match exactly, otherwise store work parks in the Needs Center. `fastlane verify_accounts` aborts release if keys belong to another account | Wrong-account publishing is irreversible |
-| Kickoff = adaptive interview (Sections 17.8–17.9): ≤4 rounds via AskUserQuestion, the best-practice option first and marked Recommended, never asking what the user said or ruled out; then ONE approval round. Round 4 asks whether Claude may ask questions between phases: "no questions" (default) is noted as "all questions are asked at the start, during planning"; "ask at phase transitions" batches questions after each phase or group. With "no questions" the user approves everything once (plan, store accounts, Claude Design canvas) and can walk away; what comes up later is decided by Claude under Section 17.12 and reported. The two safety gates (account, design) stay in both modes | Maintainer (2026-11-01): ask the critical questions in the right place with best-practice defaults; no web → no web questions; after approving the plan the user may leave, so the plan must be complete and every later decision reported |
+| Kickoff (Sections 17.8–17.9) = at most ONE round of ≤4 questions (backend, monetization, web + panel, languages + countries), only what the idea does not answer; 15 other decisions take the default of the table in 17.8 and are shown as "Decided for you" in the ONE approval round. A second round only when an answer has no sensible default. "No questions between phases" is the default and is no longer asked. The approval round also approves the plan, store accounts, Claude Design canvas and the setup batch; without a clear yes nothing is created in the user's accounts. What comes up later: ladder of 17.13, decided under 17.12, reported. The two safety gates (account, design) stay in both modes | Maintainer (2026-12-25): "Claude asks us everything, reduce it as much as possible". Replaces the ≤4 rounds of 2026-11-01 |
 | Backend is a kickoff choice. The rules stay written for Supabase, and Section 13.11 maps each term to self-hosted Supabase, Firebase, no backend or the user's own API | Users may not want Supabase or want it on their own VPS. One rule text plus a mapping keeps EN/TR parity and context cost manageable, instead of parallel rule sets |
 | Claude Design = the "Design" and "Design System" artifact types that Claude Code creates with its Artifact tool (the standalone claude.ai/design site closes 2026-12-14; never send users there). The design approval gates UI phases only; non-UI phases continue | Design before code with the user's approval, without blocking backend/release work |
-| Claude does it first (Section 16.7): CLI → MCP → Chrome MCP, one batched confirmation for anything that changes the user's accounts. Secrets move via download or clipboard (`pbpaste`) into `hub/inbox/`, never through the chat or screenshots. User-only: sign-in, passwords/2FA, account creation, payments, verification, CAPTCHAs, typing secrets into third-party forms. Records Claude completed get `processedBy: "claude"` (hub badge) | Maintainer: Claude left solvable needs to the user. The user-only list mirrors Claude's own browser-safety limits, so the skill never asks Claude for something it would refuse |
+| Claude does it (Section 16.7): CLI → MCP → Chrome MCP. A need record WITHOUT `onlyUser` is Claude's own job (hub status "Claude is on it"); the user gets a record only with a reason from the list in `hub/SECRETS.md`, and `--status` fails for any other reason or when the user is asked for a key. One yes for the whole setup batch in the approval round | Evidence from 116 records in the maintainer's own 8 projects (2026-12-25): 24 asked for a secret or a file and 14 of those were left to the user, several with "creating a key needs your approval, so you do it"; by their own notes Claude then created 4 of these keys itself. Approval was mistaken for a hand-over; the examples, all written as the user's work, were imitated |
+| Secrets are moved blind with `hub/secret.mjs` (Section 16.8), backed by `Read` deny rules in the skeleton's `.claude/settings.json`. The user-only list (sign-in, passwords/2FA, account opening, payments, verification, contracts, CAPTCHAs, typing secrets into third-party forms) mirrors Claude's own browser-safety limits | A deterministic tool works where prose did not: the clipboard flow had been in the rules since v1.2, and keys were still requested. Deny rules cover the file tools and `cat`/`head`/`sed`, not a script that opens files itself, so Claude cannot look but the tool can move. Claude may add deny rules, never allow rules for itself |
+| Release files are git-ignored; `secrets/release-files.enc` is sealed for a recovery key only the user has. The public half is pinned inside `.git/`, never read from the repo file | Maintainer (2026-12-26). Plain keys let every reader of the repo publish the app. Without the pin, anyone who can push could swap in their own key and read the next backup (proven in a test) |
+| Edge and negative tests (Section 19): test matrix per phase, checked by the hub; release gate without a skip switch | Maintainer (2026-12-25): edge and negative cases are very important and must be tested |
+| Store numbers live in `references/store-facts.md` with a date and links, not in the rules | They change several times a year; on 2026-12-25 the required iPhone screenshot size in the rules was already wrong |
 | Conversation language is locked (Section 17.10): at the top of SKILL.md, the first line of the kickoff command and the CLAUDE.md template; asked once in both languages when unknown | Users saw drift to English: the skill files are English and a bare command carries no user text |
 | Admin panel is optional (recommended with a backend). No website → `apps/web` in legal-only mode on Firebase Hosting | Both stores require privacy/support (and Play account-deletion) URLs even without a website |
 | Secrets never asked in chat → Needs Center (`hub/needs/<id>.json` without values; values go to gitignored `hub/inbox/`, deleted after processing) | Security + UX |
@@ -83,6 +90,7 @@ install.sh                        manual install (non-plugin)
   - table header `# | Phase|Faz | Status|Durum | …`
   - status `[ ] [~] [x] [cancelled]|[iptal]`
   - durations `2h/1h30m/45m` or `2s/1s30d/45d`
+  - test matrix `## Test Matrix|Test Matrisi`: `# | Type|Tür | Situation|Durum | Expected result|Beklenen sonuç | Test`, types `happy|normal`, `edge|sınır|uç`, `negative|negatif`; `manual:|elle:` with a reason; `none —|yok —` with a reason instead of the table
   - headings `Done Criteria|Bitti Kriterleri`, `In scope:|Yapılacak:`, `Statistics|İstatistik`, `Phase Completion Log|Faz Tamamlanma Günlüğü`
 
   Change templates and the parser together.
@@ -92,8 +100,8 @@ install.sh                        manual install (non-plugin)
 - **Fastlane:** `fastlane/helpers/store.rb` (template) has the pure logic.
   Fastfile lanes: `check_notes`, `check_metadata`, `verify_accounts`,
   `android|ios release`, `android|ios promote`, `android rollout|halt`,
-  `ios phased`. The Fastfile is at 294/300 lines: move logic into the
-  helper before adding more.
+  `ios phased`. The Fastfile is at 300/300 lines (validate.sh enforces it):
+  move logic into the helper before adding anything.
 - **Operations data:** the daily routine writes `ops/metrics.jsonl` in the
   format documented in `assets/project-hub/README.md`, and the hub reads it.
   Change the format, `lib/ops.mjs`, `public/ops.js` and the DAILY_OPS
@@ -105,8 +113,19 @@ install.sh                        manual install (non-plugin)
 
 ## 5. How to test (what was actually done — reuse these)
 - **Always:** `./scripts/validate.sh` checks syntax (json/bash/js/ruby/yaml),
-  SKILL frontmatter, version equality, EN/TR parity and example needs via
-  `hub/server.mjs --status`.
+  SKILL frontmatter, version equality, EN/TR parity, section references, the
+  300-line limit, example needs via `hub/server.mjs --status`, and runs
+  `tests/`: `secret`, `needs`, `plan` (hub), `release` (release.sh against a
+  local "GitHub" with fake flutter/bundle/pnpm/gh, in a path with spaces and
+  Turkish letters) and `store_helpers_test.rb`.
+- **New guard → prove its test:** copy the repo to a temp folder, break the
+  guard there and see a test fail. Done for 30 guards on 2026-12-25.
+- **RLS template:** ran with `@electric-sql/pglite` + `pglite-pgtap` (no
+  Docker): green for right policies, red for six broken variants.
+- **Recipes in SECRETS.md / TESTING.template.md** were run with the real
+  tools (keytool, ssh-keygen, Apple client-secret JWT, a throwaway Flutter
+  project, `flutter build` with the release flags for both platforms). The SSH
+  deploy step ran against a local loopback sshd.
 - **Plugin install, isolated:**
   `CLAUDE_CONFIG_DIR=<tmp> claude plugin marketplace add ./ && CLAUDE_CONFIG_DIR=<tmp> claude plugin install zero-to-store@zero-to-store && CLAUDE_CONFIG_DIR=<tmp> claude plugin details zero-to-store@zero-to-store`.
   Never touch the maintainer's real config for tests.
@@ -125,12 +144,9 @@ install.sh                        manual install (non-plugin)
   open `#/ops` in EN/TR and light/dark. Hover the charts, click a weekly
   report and check that `--status` prints the OPS line. This was done for
   v1.1.
-- **release.sh (user projects):** build a throwaway monorepo with a local bare
-  remote whose path contains `github.com`. Put a fake `bundle` (logs args,
-  creates fake AAB/IPA, `exit 0`) and a fake `gh` (logs to `$GH_LOG`) on
-  PATH. Scenarios already covered: internal, promote, web minor, second
-  version, `changes`, partial failure + `none` retry, rollback, dirty tree,
-  non-main branch, wrong account.
+- **release.sh (user projects):** automated in `tests/release.test.mjs`. Add
+  a scenario there for every change; `FAIL="flutter test"` makes a fake tool
+  fail.
 - **Fastfile:** in a temp project with `fastlane/helpers/store.rb`, run
   `CI=1 FASTLANE_SKIP_UPDATE_CHECK=1 FASTLANE_OPT_OUT_USAGE=1 fastlane check_metadata strict:true|false`,
   `check_notes version:x.y.z` and `fastlane lanes` (real fastlane 2.238 is
@@ -148,7 +164,11 @@ install.sh                        manual install (non-plugin)
   - Play upload and promote, TestFlight group creation and distribution,
     `verify_accounts` against real accounts. API signatures were checked
     against the fastlane 2.238 source.
-  - GitHub Actions deploy workflows in user projects.
+  - GitHub Actions workflows in user projects (the updated CI with the
+    `supabase` job, the SSH deploy on Hostinger's real servers).
+  - `hub/secret.mjs` with a real console's Copy button through Chrome MCP,
+    and on Windows or Linux clipboards (Linux tools only as fakes).
+  - Crash symbol upload to a real Firebase project.
   - This repo's `release.yml` (blocked, see §7).
 
 ## 6. Releasing this repo
@@ -249,14 +269,26 @@ turning on auto-update.
   made"); in "no questions" mode the store accounts and the Claude Design
   canvas are approved in the approval round and the user gets a "before
   you leave" list. Release + CI green; zip 227 KB.
+- [ ] **Unreleased (2026-12-25), would be v1.3.0:** blind key handling,
+  Claude as default owner of needs, one kickoff round, edge/negative test
+  matrices with gates, security baseline, store facts file, encrypted backup
+  of the release files, hub page in any language, updated CI. All
+  checks pass locally. Committed, not released; `scripts/release.sh minor` ships it
+  to the whole team through autoUpdate.
+- [x] **Decided (2026-12-26):** the store keys and the Android keystore are
+  git-ignored and the repo holds only an encrypted copy (Section 12.5,
+  `lib/vault.mjs`). Existing projects move over with "Upgrading an existing
+  project" in SKILL.md; their git history still has the plain keys.
 - [ ] Maintainer (manual, no API): upload `docs/images/banner.png` under
   Settings → General → Social preview.
 - [ ] Deferred by the maintainer: dogfood the skill end to end on a small real
   app (and consider a "beta" label until then). Also from the self-review:
-  split rules into on-demand sections (context cost), enforce key rules with
-  lint/hooks + `claude plugin eval`, optional modules (email auth, no ads,
-  other hosting), a dated "store facts" file, and revisit committing
-  keystores.
+  split rules into on-demand sections (context cost: 2,070 lines are read at
+  every kickoff), enforce key rules with lint/hooks + `claude plugin eval`
+  (e.g. "does it ever ask for a key?"), optional modules (email auth, no ads,
+  other hosting).
+- [ ] Re-check `references/store-facts.md` when its date is older than 30 days
+  and before releases of this repo.
 - [ ] **Promotion: launch kit ready, not posted yet.** Page with copy buttons
   and limit counters: https://claude.ai/artifact/24uqFZhCyFVfPF7oK7mnMa (the
   maintainer's artifact; texts updated for v1.2 on 2026-11-01, version 2).
@@ -287,6 +319,20 @@ turning on auto-update.
   breaks after that, pin `ubuntu-24.04`.
 
 ## 8. Gotchas learned the hard way
+- `new URL(import.meta.url).pathname` keeps `%20`: in a path with spaces the
+  file is "missing". Use `fileURLToPath`. Because of this the parity check
+  skipped every pair in this checkout (its path has spaces) and still passed;
+  only CI really ran it. A check that cannot run must fail, not skip.
+- `crypto.createPublicKey()` throws when it gets a KeyObject that is already
+  public.
+- An empty, self-ignored `hub/inbox/` left in this checkout hid a missing
+  folder that a fresh clone (and CI) would hit; the test helper skips it now.
+- `xclip` stays in the background after a write: never wait for its output.
+- Riverpod 3 repeats a provider that throws an Exception 10 times (~38 s) and
+  stays in `loading`; users see a spinner instead of the error.
+- `supabase config push` skips changes silently without `--yes`; `supabase db
+  lint` exits 0 without `--fail-on error`.
+- Xcode 27 builds only for iOS 15+; `flutter create` still writes 13.0.
 - The Bash tool shell is **zsh**: `$args` does not word-split. Write commands
   explicitly or use arrays.
 - macOS `/bin/bash` is 3.2: an empty `"${arr[@]}"` errors under `set -u`.

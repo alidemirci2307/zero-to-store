@@ -31,12 +31,28 @@
 - **Admin panel senkronu:** gereken panel ekranı / yok
 - **Önceden verilen kararlar:** bu fazın yeniden açmayacağı seçimler ve gerekçeleri (RULES Bölüm 17.11) / yok
 - **Tasarım:** bu fazın uyguladığı artboard'lar (`docs/design/DESIGN.md`) / yok
-- **Kullanıcıdan gerekenler:** İhtiyaç Merkezi kayıt id'leri (`phases` alanında bu faz) / yok
+- **Anahtarlar ve hesaplar:** bu fazın neye ihtiyacı var ve kim alacak — Claude (nasıl: `hub/SECRETS.md`) ya da kullanıcı (İhtiyaç Merkezi kayıt id'si + `onlyUser` gerekçesi) / yok
 - **Docs güncellemesi:** faz sonunda güncellenecek docs/ dosyaları
+
+## Test Matrisi
+<!-- RULES Bölüm 19: koddan ÖNCE, docs/TESTING.md kataloğundan yazılır.
+Tür: normal, edge (geçerli ama uç) ya da negatif (çalışmamalı ya da ters gidiyor). Her özellikte
+üçü de vardır; edge + negatif satırlar normallerden fazladır.
+Test: backtick içinde test dosyası ya da "elle: neden otomatikleştirilemiyor".
+Faz yeni bir davranış eklemiyorsa tablo yerine "yok — gerekçe" yazılır.
+Örnek:
+| T4 | negatif | kaydetme isteği zaman aşımına uğrar | çevrilmiş hata, çift kayıt yok, tekrar dene çalışır | `apps/mobile/test/features/profile/save_test.dart` | -->
+| # | Tür | Durum | Beklenen sonuç | Test |
+|---|---|---|---|---|
+| T1 | normal | ... | ... | ... |
+| T2 | edge | ... | ... | ... |
+| T3 | negatif | ... | ... | ... |
 
 ## Bitti Kriterleri
 <!-- İş ilerledikçe işaretle: Proje Merkezi ilerlemeyi bu kutulardan canlı gösterir. -->
 - [ ] ...
+- [ ] Test matrisinin her satırı geçiyor, edge ve negatif satırlar dahil
+- [ ] Her kritik negatif test, koruması kaldırılınca bir kez kırılırken görüldü (RULES Bölüm 19.7)
 - [ ] Android emulator + iOS simulator'da doğrulandı
 - [ ] Ana session denetimi geçti (kurallar + kesişen konular kodda mevcut)
 - [ ] İlgili docs/ dosyaları güncellendi, PLAN.md indeksi işaretlendi

@@ -1,0 +1,55 @@
+{
+  "id": "play-first-upload",
+  "title": "Drag the first Android build into Play",
+  "category": "Google Play",
+  "priority": "high",
+  "status": "pending",
+  "onlyUser": "no-access",
+  "createdAt": "2026-10-13T09:08:00Z",
+  "eta": "3 min",
+  "phases": [
+    "09"
+  ],
+  "summary": "Upload the first build by hand, once. Every later one is uploaded automatically.",
+  "why": "The Play API works only after the app has received its first build. Claude tried the browser, but its upload tool is limited to 10 MB and this file is larger. Claude has already created the app and the test track and leaves the right page open for you.",
+  "blocks": [
+    "Phase 09 — Android test distribution",
+    "In-app products on Play"
+  ],
+  "prerequisites": [
+    "**store-app-records** must be completed."
+  ],
+  "copy": [
+    {
+      "label": "File",
+      "value": "apps/mobile/build/app/outputs/bundle/release/app-release.aab"
+    },
+    {
+      "label": "Release notes",
+      "value": "First test version. Please try every screen and tell us what feels wrong."
+    }
+  ],
+  "steps": [
+    {
+      "title": "Open **Test and release → Testing → Internal testing → Create new release**",
+      "url": "https://play.google.com/console",
+      "urlLabel": "Play Console"
+    },
+    {
+      "title": "Drag the file above into the upload box and wait for it to finish"
+    },
+    {
+      "title": "Paste the release notes below, then click **Next → Save and publish**"
+    }
+  ],
+  "warnings": [
+    "Do not act in the wrong account: the account/team name on the page must match the one in the **store-accounts** record (RULES.md Section 12.8)."
+  ],
+  "fields": [
+    {
+      "key": "uploaded",
+      "label": "The first build is in internal testing",
+      "type": "confirm"
+    }
+  ]
+}

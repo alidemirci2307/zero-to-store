@@ -21,12 +21,18 @@ watch everything live in a local **Project Hub**.
 
 ## Why
 
-- **A real kickoff interview.** `/zero-to-store:kickoff <your idea>`. Claude
-  asks the critical questions in a few adaptive rounds, each with a
-  recommended best-practice answer, and skips whatever your earlier answers
-  ruled out. Approve the plan and walk away: Claude works through it without
-  stopping, makes best-practice calls on its own and reports every one. If
-  you prefer, it checks in with you between phases instead.
+- **It asks almost nothing.** `/zero-to-store:kickoff <your idea>`. At most
+  one round of four questions, each with a recommended answer, then one
+  approval. Everything else gets a best-practice default that you see in one
+  table and can change. Approve and walk away: Claude works through the plan
+  without stopping, decides on its own and reports every decision.
+- **It never asks you for a key.** You sign in once. Claude creates the keys
+  itself and moves them from a CLI, a download or the clipboard to where they
+  belong with a tool that never shows them, not even to Claude.
+- **It tries to break your app.** Every phase starts with a test matrix of
+  edge and negative cases: lost connections, cancelled payments, another
+  user's data, double taps, midnight. A phase without them cannot be marked
+  as done, and a release does not build while a test fails.
 - **Your stack, your call.** Supabase Cloud, self-hosted Supabase on your own
   server, Firebase or no backend at all; Hostinger, Firebase Hosting,
   Cloudflare Pages or your own server. Firebase Analytics and Crashlytics are
@@ -52,9 +58,9 @@ watch everything live in a local **Project Hub**.
   ships them to the test tracks first and halts a staged rollout on a crash
   spike. You follow it in the Project Hub's Operations tab.
 - **Claude does the legwork.** Console setup runs through CLIs, MCPs and your
-  signed-in browser. Keys go from a download or the clipboard straight into a
-  local inbox, never through the chat. Only what truly needs you (a sign-in,
-  a payment, a verification) lands in the Needs Center.
+  signed-in browser, after one yes for the whole list. A step lands in your
+  Needs Center only with a reason why it has to be you: a sign-in, a payment,
+  a contract, a verification.
 - **You always know what's going on.** The Project Hub shows the roadmap live,
   lists what Claude needs from you with step-by-step instructions, and marks
   what Claude has already done for you.
@@ -98,25 +104,26 @@ Other ways to install:
 
 1. **Memory first.** CLAUDE.md, the rules, TODO.md and the Project Hub are
    created and committed before anything else.
-2. **Kickoff interview.** Platforms, backend, web, monetization, languages,
-   audience, design approach, v1 scope and whether Claude may ask you
-   questions between phases, asked in adaptive rounds with recommended
-   answers. Secrets are never asked in chat.
+2. **Kickoff interview.** One short round at most: backend, monetization,
+   web and admin panel, languages and countries, and only what your idea
+   does not already answer. The rest gets a default you can change. Keys and
+   passwords are never asked for, anywhere.
 3. **Skeleton and tools.** A monorepo with only the apps you chose, a private
    GitHub repo and a check of the tools your stack needs.
 4. **Plan.** An ASO-researched app name and package name (unique in both
-   stores), keywords, ad and push plans, and detailed phases with a
-   dependency graph and parallel groups, approved in one round.
-5. **Claude does it first.** Firebase, the store consoles, AdMob, RevenueCat
-   and GitHub secrets are set up through CLIs, MCPs and Chrome. Only what
-   truly needs you goes to the Needs Center.
+   stores), keywords, ad and push plans, and detailed phases with test
+   matrices, a dependency graph and parallel groups. One approval covers it
+   all, including the list of everything Claude will set up for you.
+5. **Claude sets everything up.** Firebase, the store consoles, AdMob,
+   RevenueCat, keys and GitHub secrets, through CLIs, MCPs and Chrome. Only
+   what truly needs you goes to the Needs Center.
 6. **Design.** With Claude Design, a design system and every screen are
    created in Claude. UI work starts after your approval; backend and release
    work go on in the meantime.
 7. **Build.** Phases run on parallel subagents. Each group ends with
-   integration and a rule audit, and progress shows up live in the Project
-   Hub.
-8. **Release.** `./release.sh mobile all internal` → test →
+   integration, a rule audit and the edge and negative tests, and progress
+   shows up live in the Project Hub.
+8. **Release.** A security phase, then `./release.sh mobile all internal` → test →
    `./release.sh mobile all promote`. Web and admin deploy by tag:
    `./release.sh web`.
 9. **Operate (optional).** A local daily routine checks stability, reviews
@@ -127,11 +134,12 @@ Other ways to install:
 
 | Part | What it does |
 |---|---|
-| `skills/zero-to-store/references/rules.md` | 18-section rule set (English; `rules.tr.md` Turkish, kept in sync by CI) |
+| `skills/zero-to-store/references/rules.md` | 20-section rule set (English; `rules.tr.md` Turkish, kept in sync by CI) |
+| `skills/zero-to-store/references/store-facts.md` | Current store requirements and deadlines, dated and with official links |
 | `assets/repo/` | Monorepo skeleton: `release.sh`, release scripts, CI on changed apps, tag-triggered deploys, pnpm workspace |
-| `assets/project-hub/` | Dependency-free local web app: live roadmap + Needs Center (EN/TR UI) |
+| `assets/project-hub/` | Dependency-free local web app: live roadmap + Needs Center (EN/TR UI), and `secret.mjs`, which moves keys without showing them |
 | `assets/store-screenshots/` | Flutter capture per locale × device + framed renders at exact store sizes |
-| `assets/templates/` | Fastfile with metadata/ASO validation, CLAUDE/PLAN/PHASE/TODO, Claude Design brief and daily-ops templates (EN + TR) |
+| `assets/templates/` | Fastfile with metadata/ASO validation, CLAUDE/PLAN/PHASE/TODO, the edge/negative test catalog, an access-rule test, Claude Design brief and daily-ops templates (EN + TR) |
 | `commands/kickoff.md` | The `/zero-to-store:kickoff` command |
 
 ## Release commands (in your project)
@@ -161,16 +169,15 @@ claude plugin update zero-to-store@zero-to-store
 ```
 
 Or turn on auto-update: `/plugin` → Marketplaces → zero-to-store → Enable auto-update.
-Existing projects keep their own copy of the rules (`docs/RULES.md`). Ask
-Claude to "sync docs/RULES.md with the latest zero-to-store rules" to upgrade
-one.
+Existing projects keep their own copy of the rules and the hub. Ask Claude to
+"upgrade this project to the latest zero-to-store" to bring one up to date.
 
 ## FAQ
 
 - **Does it work in other languages?** Claude talks to you in your language in
   every message, its questions included, and records the language in
   CLAUDE.md so later sessions keep it. Rules and templates ship in English and
-  Turkish; project docs follow your language.
+  Turkish; project docs and the Project Hub page follow your language.
 - **Do I need every part?** No. Only the apps you ask for are created. Without
   a website, a small legal-only site (privacy, terms, support, account
   deletion) is still published, because both stores require those URLs.
@@ -179,11 +186,17 @@ one.
   bring your own API or skip the backend; the rules adapt (rules Section
   13.11).
 - **What can't Claude do for me?** Sign in, type passwords or 2FA codes,
-  create developer accounts, pay fees, pass identity checks or solve
-  CAPTCHAs. It prepares everything else and does it after one confirmation.
-- **Where do my keys go?** Into `hub/inbox/` on your machine (never committed).
-  Claude moves each value to its target (env, GitHub Secrets, `fastlane/keys/`)
-  and then deletes it from the inbox.
+  open developer accounts, pay fees, accept contracts, pass identity checks
+  or solve CAPTCHAs. It prepares everything else and does it after one
+  confirmation.
+- **Can Claude see my keys?** No. `hub/secret.mjs` takes a key from a CLI, a
+  download or the clipboard, checks its format, puts it in place (env, GitHub
+  Secrets, `fastlane/keys/`) and deletes the copy. It prints "saved, format
+  ok", never the value, and the project's settings block Claude from opening
+  secret files.
+- **Are my signing key and store keys in the repo?** Only as an encrypted
+  copy. You keep the recovery key in your password manager; with it a new
+  computer gets the files back in one command.
 
 ## Contributing
 

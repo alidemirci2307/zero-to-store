@@ -45,12 +45,25 @@ CV=$(grep -m1 -oE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' CHANGELOG.md | tr -d '#[] ')
 echo "Language parity"
 node scripts/check-parity.mjs | sed 's/^/  /' || fail=1
 
+echo "References"
+node scripts/check-refs.mjs | sed 's/^/  /' || fail=1
+
+echo "File size (the rule set's own 300-line limit)"
+long=$(find "$SKILL/assets" scripts tests -type f \( -name "*.mjs" -o -name "*.js" -o -name "*.css" -o -name "*.sh" -o -name "*.rb" -o -name "*.template" -o -name "*.template.md" \) -exec awk 'END { if (NR > 300) print FILENAME ": " NR " lines" }' {} \;)
+[[ -z "$long" ]] && ok "every file has at most 300 lines" || bad "$long"
+
 echo "Project Hub examples"
 TMP=$(mktemp -d)
 cp -R "$SKILL/assets/project-hub" "$TMP/hub"
 mv "$TMP/hub/examples/needs" "$TMP/hub/needs"
 if node "$TMP/hub/server.mjs" --status >"$TMP/out.txt" 2>&1; then ok "all example needs valid"; else bad "example needs"; sed 's/^/    /' "$TMP/out.txt" | grep '!' || true; fi
 rm -rf "${TMP:?}"
+
+echo "Tests (happy, edge and negative cases)"
+TESTS=$(mktemp)
+if node --test tests/*.test.mjs >"$TESTS" 2>&1; then ok "$(grep -E '^(ℹ|#) pass' "$TESTS" | grep -oE '[0-9]+') hub, secret and release tests"; else bad "node tests"; grep -E '^\s*(✖|not ok)' "$TESTS" | sort -u | sed 's/^/    /'; fi
+if ruby tests/store_helpers_test.rb >"$TESTS" 2>&1; then ok "store checks: $(grep -oE '^[0-9]+ runs' "$TESTS")"; else bad "ruby tests"; tail -20 "$TESTS" | sed 's/^/    /'; fi
+rm -f "$TESTS"
 
 echo
 [[ $fail -eq 0 ]] && echo "All checks passed." || { echo "Checks FAILED."; exit 1; }

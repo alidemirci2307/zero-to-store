@@ -18,28 +18,36 @@ Apply the zero-to-store skill:
       + the index CLAUDE.md (≤400 lines) + an empty TODO.md + `hub/` (a copy
       of `assets/project-hub/` without examples/); start the server, give
       the user the link, commit
-   2) Kickoff interview (Sections 17.8–17.9): adaptive rounds with the
-      question tool, the best-practice option first and marked Recommended;
-      never ask what the user already said or what earlier answers ruled
-      out; never assume the backend; answers → docs/PRODUCT.md +
-      docs/DECISIONS.md
+   2) Kickoff interview (Sections 17.8–17.9): at most ONE round of four
+      questions with the question tool, the best-practice option first and
+      marked Recommended, and only what the idea does not answer (backend,
+      monetization, web + panel, languages + countries); everything else gets
+      its default and is shown later under "Decided for you"; answers →
+      docs/PRODUCT.md + docs/DECISIONS.md
    3) Tool check for the chosen stack (Section 17.0.1)
-   4) Monorepo skeleton with the chosen apps only + a private GitHub repo
-      (Sections 15.4, 15.10)
+   4) Monorepo skeleton with the chosen apps only, with
+      `.claude/settings.json`, docs/STORE_FACTS.md and docs/TESTING.md
+      (Section 15.4)
    5) Research, then ONE approval round: name and package name, ASO
-      keywords, ad/push plans and SEO keywords when relevant, and the phase
-      plan with its dependency graph, parallel groups and time estimates,
-      with every decision a phase could raise already settled (Section
-      17.11); with "no questions" also the store accounts and the design
-   6) Write PLAN.md + docs/plan/phase-XX files; do everything you can do
-      yourself (CLI, MCP, Chrome MCP — Section 16.7) and open only the rest
-      as Needs Center records; commit
+      keywords, ad/push plans and SEO keywords when relevant, the phase plan
+      with its dependency graph, parallel groups, time estimates and test
+      matrices (Section 19), every decision a phase could raise already
+      settled (Section 17.11), "Decided for you", and the setup batch: one
+      yes for everything you will create in the user's accounts, keys
+      included (Section 16.7); with "no questions" also the store accounts
+      and the design
+   6) Write PLAN.md + docs/plan/phase-XX files; carry out the setup batch
+      yourself (CLI, MCP, Chrome MCP) and move every key with
+      `hub/secret.mjs` without seeing or requesting it (Section 16.8,
+      hub/SECRETS.md); only sign-ins, payments, verifications, contracts and
+      facts only the user knows become their records; commit
    7) With Claude Design: brief → Design System → Design canvas → the
       user's approval before the UI phases (Section 3.6). Implement the
       phases with Sonnet subagents, parallel groups at the same time.
-      Ask questions between phases only if the user chose that in the
-      interview; otherwise never ask after the approval: decide with best
-      practices and report every decision (Section 17.12)
+      Write the edge and negative tests of every matrix. Ask questions
+      between phases only if the user asked for that; otherwise never ask
+      after the approval: go down the ladder of Section 17.13, decide with
+      best practices and report every decision (Section 17.12)
 
 Do not write a single line of project code until CLAUDE.md has been created.
 

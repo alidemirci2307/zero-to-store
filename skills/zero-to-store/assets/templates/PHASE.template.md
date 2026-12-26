@@ -31,12 +31,28 @@
 - **Admin panel sync:** required panel screen / none
 - **Decisions already made:** choices this phase must not reopen, with their reasons (RULES Section 17.11) / none
 - **Design:** artboards this phase implements (`docs/design/DESIGN.md`) / none
-- **Needed from the user:** Needs Center record ids (this phase in the `phases` field) / none
+- **Keys and accounts:** what this phase needs and who gets it — Claude (how: `hub/SECRETS.md`) or the user (Needs Center record id + its `onlyUser` reason) / none
 - **Docs update:** docs/ files to update at the end of the phase
+
+## Test Matrix
+<!-- RULES Section 19: written BEFORE the code, from the catalog in docs/TESTING.md.
+Type: happy, edge (valid but extreme) or negative (must not work, or goes wrong). Every feature
+has all three; edge + negative rows outnumber the happy ones.
+Test: the test file in backticks, or "manual: why it cannot be automated".
+If the phase adds no behavior, replace the table with "none — the reason".
+Example:
+| T4 | negative | the save request times out | translated error, nothing saved twice, retry works | `apps/mobile/test/features/profile/save_test.dart` | -->
+| # | Type | Situation | Expected result | Test |
+|---|---|---|---|---|
+| T1 | happy | ... | ... | ... |
+| T2 | edge | ... | ... | ... |
+| T3 | negative | ... | ... | ... |
 
 ## Done Criteria
 <!-- Tick as the work progresses: the Project Hub shows progress live from these boxes. -->
 - [ ] ...
+- [ ] Every test matrix row passes, edge and negative rows included
+- [ ] Each critical negative test was seen failing once with its guard removed (RULES Section 19.7)
 - [ ] Verified on an Android emulator + iOS simulator
 - [ ] Main session audit passed (rules + cross-cutting concerns present in code)
 - [ ] Relevant docs/ files updated, PLAN.md index marked

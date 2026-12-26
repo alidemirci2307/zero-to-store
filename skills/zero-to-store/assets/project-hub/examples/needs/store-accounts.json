@@ -10,14 +10,15 @@
     "01",
     "09"
   ],
-  "summary": "Settle which Google Play and Apple developer accounts the app will be published from.",
+  "summary": "Claude reads which Google Play and Apple developer accounts are signed in; you confirm them once, in the approval round.",
   "why": "If you have more than one account (personal/company), creating or publishing an app in the wrong one cannot be undone; the package name gets locked to that account. Claude performs **no store action** until this record is processed, and before every action it verifies that the active account matches it.",
   "blocks": [
     "Phase 01 — Reserving the app name",
     "Phase 09 — Release automation"
   ],
   "prerequisites": [
-    "Google Play Console developer account (one-time 25 USD) and a paid Apple Developer Program membership (99 USD per year)."
+    "**console-sign-ins** must be completed.",
+    "A Google Play Console developer account (one-time 25 USD) and a paid Apple Developer Program membership (99 USD per year)."
   ],
   "steps": [
     {

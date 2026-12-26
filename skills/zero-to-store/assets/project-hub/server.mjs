@@ -3,7 +3,8 @@
 // Live plan (PLAN.md + docs/plan/) and Needs Center (hub/needs/) on a single page.
 //   node hub/server.mjs           -> http://127.0.0.1:4777 (next port if taken)
 //   node hub/server.mjs --open    -> + opens it in the browser
-//   node hub/server.mjs --status  -> plan + needs summary, record validation (for Claude)
+//   node hub/server.mjs --status  -> plan + tests + needs summary, rule checks (for Claude)
+//   node hub/server.mjs --strings -> the page's texts as JSON, to translate into hub/strings.json
 // Security: binds to 127.0.0.1 only, validates the Host header, generates a random
 // token on every start (API calls require it). Submitted values are written only
 // under hub/inbox/; the folder stays out of the repo via its own .gitignore.
@@ -16,6 +17,9 @@ import { spawn } from "node:child_process";
 import { createNeeds, readJson, ID_RE } from "./lib/needs.mjs";
 import { createPlan } from "./lib/plan.mjs";
 import { createOps } from "./lib/ops.mjs";
+import { printStatus } from "./lib/status.mjs";
+import { STRINGS } from "./public/strings.js";
+import { createVault } from "./lib/vault.mjs";
 
 const HUB = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(HUB);
@@ -78,6 +82,7 @@ async function handle(req, res, port) {
     return json(res, 404, { error: "Not found" });
   }
 
+  if (pathname === "/strings.json") return json(res, 200, readJson(path.join(HUB, "strings.json"), {}));
   const file = pathname === "/" ? "index.html" : pathname.slice(1);
   if (!/^[\w.-]+$/.test(file) || !fs.existsSync(path.join(PUBLIC, file))) return send(res, 404, "Not found");
   let content = fs.readFileSync(path.join(PUBLIC, file));
@@ -95,50 +100,6 @@ function runningServer() {
 function openBrowser(url) {
   const cmd = process.platform === "darwin" ? "open" : process.platform === "win32" ? "explorer" : "xdg-open";
   spawn(cmd, [url], { stdio: "ignore", detached: true }).unref();
-}
-
-function printStatus() {
-  const live = runningServer();
-  console.log(`Project Hub — ${project()}`);
-  console.log(live ? `Server: http://127.0.0.1:${live.port} (running)` : "Server: stopped (node hub/server.mjs --open)");
-
-  const p = plan.load();
-  if (p.exists) {
-    const by = (s) => p.phases.filter((f) => f.status === s);
-    const total = p.phases.filter((f) => f.status !== "cancelled").length;
-    console.log(`\nPLAN: ${by("done").length}/${total} phases done`);
-    for (const f of by("active")) console.log(`  ~ ${f.no} ${f.name}${f.statusNote ? ` (${f.statusNote})` : ""}`);
-    for (const f of p.phases.filter((x) => x.missing)) console.log(`  ! ${f.no}: phase file not found (${f.file || "File column is empty"})`);
-  } else {
-    console.log("\nPLAN: PLAN.md not found");
-  }
-
-  const items = needs.load();
-  const groups = { submitted: "SUBMITTED — process", rejected: "REJECTED — user will fix", pending: "PENDING", invalid: "INVALID RECORD" };
-  for (const [status, label] of Object.entries(groups)) {
-    const list = items.filter((i) => i.status === status);
-    if (!list.length) continue;
-    console.log(`\n${label}: ${list.length}`);
-    for (const i of list) {
-      const where = status === "submitted" ? `  -> hub/inbox/${i.id}.json` : "";
-      const ph = i.phases?.length ? ` {phase ${i.phases.join(",")}}` : "";
-      console.log(`  - ${i.id} [${i.priority ?? "medium"}] ${i.title}${ph}${where}`);
-    }
-  }
-  console.log(`\nNEEDS: ${items.filter((i) => i.status === "processed").length} / ${items.length} done`);
-  const o = ops.load();
-  if (o.enabled || o.metrics.length) {
-    const last = o.metrics.at(-1);
-    console.log(`OPS: autonomy ${o.autonomy ?? "?"} · ${o.metrics.length} days of metrics (last ${last?.date ?? "—"}) · ${o.reports.length} reports${o.locked ? " · LOCKED (ops/.lock)" : ""}${o.skippedLines ? ` · ${o.skippedLines} unreadable metrics lines` : ""}`);
-  }
-  let bad = 0;
-  const phaseNos = new Set(p.phases.map((f) => String(parseInt(f.no, 10))));
-  for (const i of items) {
-    const errs = i.status === "invalid" ? ["unreadable"] : needs.validate(i);
-    for (const ph of i.phases ?? []) if (p.exists && !phaseNos.has(String(parseInt(ph, 10)))) errs.push(`unknown phase: ${ph}`);
-    if (errs.length) { bad++; console.log(`! ${i.id}: ${errs.join("; ")}`); }
-  }
-  process.exitCode = bad ? 1 : 0;
 }
 
 function start(port, attempt = 0) {
@@ -162,8 +123,10 @@ function start(port, attempt = 0) {
 }
 
 needs.ensureInbox();
-if (args.has("--status")) {
-  printStatus();
+if (args.has("--strings")) {
+  console.log(JSON.stringify({ lang: "xx", strings: STRINGS.en }, null, 2));
+} else if (args.has("--status")) {
+  process.exitCode = printStatus({ project: project(), live: runningServer(), plan, needs, ops, vault: createVault({ hub: HUB, root: ROOT }), root: ROOT });
 } else {
   const live = runningServer();
   if (live) {

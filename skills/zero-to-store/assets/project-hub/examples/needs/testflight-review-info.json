@@ -4,13 +4,14 @@
   "category": "Apple",
   "priority": "medium",
   "status": "pending",
+  "onlyUser": "owner-info",
   "createdAt": "2026-10-13T09:12:00Z",
   "eta": "3 min",
   "phases": [
     "09"
   ],
   "summary": "The contact details Beta App Review will ask for to distribute to the external \"testers\" group.",
-  "why": "Every build distributed to external TestFlight testers goes through Apple's beta review, and Apple asks for a contact person. The details are written to `fastlane/beta_review_info.json` and sent automatically with every release.",
+  "why": "Every build for external TestFlight testers goes through Apple's beta review, and Apple wants a person it can call. Only you can say who that is. The details are written to `fastlane/beta_review_info.json` and sent with every release.",
   "blocks": [
     "Phase 09 — TestFlight external distribution"
   ],

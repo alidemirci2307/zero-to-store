@@ -1,7 +1,8 @@
 # .github/workflows/deploy-panel-firebase.yml — when a panel/vX.Y.Z tag is pushed (./release.sh panel)
 # builds, deploys to Firebase Hosting (live) and attaches a dist.zip backup to the GitHub Release.
 # ROLLBACK: Actions > this workflow > "Run workflow" > enter an older tag (e.g. panel/v0.4.0).
-# Secret: FIREBASE_SERVICE_ACCOUNT (Firebase Console > Project settings > Service accounts > JSON)
+# Secret: FIREBASE_SERVICE_ACCOUNT. `firebase init hosting:github` creates the account and stores the key as a
+# GitHub secret itself, so nobody handles it (hub/SECRETS.md).
 # apps/panel/firebase.json: "public": "dist" + SPA rewrite ("**" -> "/index.html")
 name: Deploy Panel (Firebase Hosting)
 
@@ -29,11 +30,11 @@ jobs:
       APP: panel
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: pnpm
@@ -41,7 +42,7 @@ jobs:
       - run: pnpm --filter ./apps/${{ env.APP }} build
 
       - name: Deploy to Firebase Hosting
-        uses: FirebaseExtended/action-hosting-deploy@v0
+        uses: FirebaseExtended/action-hosting-deploy@29553fc0f0df023a63adbadd02d89f8e4011932a # v0.12.0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

@@ -5,6 +5,8 @@
 #   promote    -> promotes the SAME tested build to production (no rebuild/bump)
 #                 GitHub Release becomes "latest"
 #   production -> build and go straight to production (hotfix) + tag + GitHub Release
+# Test gate (RULES.md Section 19.9): `flutter analyze` and `flutter test` must pass before anything is
+# changed, built or uploaded. promote skips it because it ships a build that already passed.
 # bump: patch (default) | minor | major | none (retry a half-finished release with the same version)
 # On error: if no platform was uploaded, pubspec/CHANGELOG are rolled back; on partial success the
 # version is committed + tagged and the retry command is printed.
@@ -47,6 +49,13 @@ STRICT=false
 [[ "$TRACK" != "internal" ]] && STRICT=true
 bundle exec fastlane check_metadata strict:"$STRICT"
 bundle exec fastlane verify_accounts platform:"$PLATFORM" # is it the CORRECT account? (Section 12.8)
+
+if [[ "$TRACK" != "promote" ]]; then
+  command -v flutter >/dev/null || die "flutter not found"
+  info "Test gate: flutter analyze + flutter test"
+  flutter analyze || die "flutter analyze reports problems — nothing was changed"
+  flutter test || die "tests failed — nothing was changed"
+fi
 
 info "$CURRENT -> $NEW_NAME+$NEW_CODE ($PLATFORM/$TRACK)"
 

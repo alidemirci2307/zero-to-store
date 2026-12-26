@@ -31,6 +31,13 @@ body {
 .caption h1 em { font-style: normal; color: var(--accent); }
 .caption p { margin-top: 2.8vw; font-size: 4.1vw; line-height: 1.32; font-weight: 500; opacity: .86; text-wrap: balance; }
 
+/* Scripts whose letters join, stack or have no spaces: no negative spacing, more height, breaks between words */
+:is(:lang(ar), :lang(fa), :lang(ur), :lang(ps), :lang(he)) :is(h1, p, .eyebrow) { letter-spacing: 0; }
+:is(:lang(hi), :lang(mr), :lang(ne), :lang(bn), :lang(ta), :lang(te), :lang(th), :lang(my), :lang(km)) :is(h1, p, .eyebrow) { letter-spacing: 0; line-height: 1.38; }
+:is(:lang(ar), :lang(fa), :lang(ur), :lang(ja), :lang(zh), :lang(ko)) h1 { line-height: 1.26; }
+:is(:lang(ja), :lang(zh)) :is(h1, p) { letter-spacing: 0; word-break: auto-phrase; line-break: strict; }
+:lang(ko) :is(h1, p) { letter-spacing: 0; word-break: keep-all; }
+
 /* Device */
 .device {
   position: relative; z-index: 1; flex: none; width: var(--device-w, 78vw); margin-top: 7vw;
@@ -58,11 +65,12 @@ body {
 .island { position: absolute; left: 50%; top: 2.6cqw; width: 28.5cqw; height: 8.4cqw; transform: translateX(-50%); border-radius: 99cqw; background: #000; }
 .punch { position: absolute; left: 50%; top: 2.4cqw; width: 3.4cqw; height: 3.4cqw; transform: translateX(-50%); border-radius: 50%; background: #000; }
 
-/* Play feature graphic (1024×500): text on the left, tilted device on the right */
+/* Play feature graphic (1024×500): text at the start, tilted device at the end (mirrored for right-to-left) */
 body.feature { flex-direction: row; align-items: center; }
-.feature .caption { width: 54%; padding: 0 0 0 7vw; text-align: left; }
+.feature .caption { width: 54%; padding: 0; padding-inline-start: 7vw; text-align: start; }
 .feature .caption h1 { font-size: 6.2vw; }
 .feature .caption p { font-size: 2.6vw; margin-top: 1.8vw; }
 .feature .app-icon { width: 9vw; height: 9vw; border-radius: 2.2vw; margin-bottom: 2.4vw; box-shadow: 0 1vw 3vw rgba(0, 0, 0, .25); }
-.feature .device { position: absolute; right: 4vw; top: 9vw; width: 30vw; margin: 0; padding: 1vw; border-radius: 5vw; transform: rotate(-9deg); }
+[dir="rtl"] .feature .device, [dir="rtl"] body.feature .device { transform: rotate(9deg); }
+.feature .device { position: absolute; inset-inline-end: 4vw; top: 9vw; width: 30vw; margin: 0; padding: 1vw; border-radius: 5vw; transform: rotate(-9deg); }
 .feature .screen { border-radius: 4.1vw; }

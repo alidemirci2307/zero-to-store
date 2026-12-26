@@ -21,12 +21,18 @@ bir standarttır. Her şeyi yerel **Proje Merkezi**'nden canlı izlersin.
 
 ## Neden
 
-- **Gerçek bir başlangıç görüşmesi.** `/zero-to-store:kickoff <fikrin>`.
-  Claude kritik soruları birkaç uyarlanan turda, her birinde önerilen en iyi
-  pratik cevapla sorar ve önceki cevaplarının gereksiz kıldığı soruları
-  atlar. Planı onaylayıp gidebilirsin: Claude planı durmadan uygular, yolda
-  çıkan kararları en iyi pratiğe göre kendisi verir ve her birini bildirir.
-  İstersen bunun yerine fazlar arasında sana danışır.
+- **Neredeyse hiçbir şey sormaz.** `/zero-to-store:kickoff <fikrin>`. En
+  fazla dört soruluk tek bir tur, her birinde önerilen cevap, sonra tek onay.
+  Geri kalan her şey, tek tabloda görüp değiştirebildiğin bir en iyi pratik
+  varsayılanı alır. Onayla ve git: Claude planı durmadan uygular, kararları
+  kendisi verir ve her birini bildirir.
+- **Senden asla anahtar istemez.** Bir kez giriş yaparsın. Claude anahtarları
+  kendisi oluşturur ve onları CLI'dan, indirmeden ya da panodan gereken yere,
+  değeri kimseye, Claude'a bile göstermeyen bir araçla taşır.
+- **Uygulamanı bozmaya çalışır.** Her faz bir edge ve negatif test matrisiyle
+  başlar: kopan bağlantı, iptal edilen ödeme, başkasının verisi, çift
+  dokunma, gece yarısı. Bunlar olmadan faz bitti sayılmaz; bir test bile
+  geçmezse release derlenmez.
 - **Yığın senin seçimin.** Supabase Cloud, kendi sunucunda self-hosted
   Supabase, Firebase ya da hiç backend olmadan; Hostinger, Firebase Hosting,
   Cloudflare Pages ya da kendi sunucun. Firebase Analytics ve Crashlytics her
@@ -51,11 +57,10 @@ bir standarttır. Her şeyi yerel **Proje Merkezi**'nden canlı izlersin.
   kanıtlanmış sorunları düzeltir, önce test kanallarına çıkarır ve çökme
   artışında kademeli yayını durdurur. Hepsini Proje Merkezi'nin Operasyon
   sekmesinden izlersin.
-- **Ayak işlerini Claude yapar.** Konsol kurulumları CLI'lar, MCP'ler ve
-  giriş yapmış tarayıcın üzerinden yürür. Anahtarlar indirmeden ya da
-  panodan doğrudan yerel bir gelen kutusuna gider, asla sohbetten geçmez.
-  Yalnızca gerçekten sana gereken işler (giriş, ödeme, doğrulama) İhtiyaç
-  Merkezi'ne düşer.
+- **Ayak işlerini Claude yapar.** Konsol kurulumları, bütün listeye verdiğin
+  tek onaydan sonra CLI'lar, MCP'ler ve giriş yapmış tarayıcın üzerinden
+  yürür. Bir adım İhtiyaç Merkezi'ne ancak neden senin yapman gerektiğiyle
+  birlikte düşer: giriş, ödeme, sözleşme, doğrulama.
 - **Ne olduğunu hep bilirsin.** Proje Merkezi yol haritasını canlı gösterir,
   Claude'un senden neye ihtiyacı olduğunu adım adım listeler ve Claude'un
   senin yerine hallettiklerini işaretler.
@@ -99,25 +104,27 @@ Diğer kurulum yolları:
 
 1. **Önce hafıza.** CLAUDE.md, kurallar, TODO.md ve Proje Merkezi her şeyden
    önce oluşturulup commit'lenir.
-2. **Başlangıç görüşmesi.** Platformlar, backend, web, gelir modeli, diller,
-   hedef kitle, tasarım yaklaşımı, v1 kapsamı ve fazlar arasında soru
-   sorulup sorulmayacağı; uyarlanan turlarda, önerilen cevaplarla sorulur.
-   Gizli bilgiler sohbette asla istenmez.
+2. **Başlangıç görüşmesi.** En fazla tek kısa tur: backend, gelir modeli,
+   web ve admin panel, diller ve ülkeler; yalnızca fikrinin cevaplamadıkları.
+   Gerisi değiştirebileceğin bir varsayılan alır. Anahtar ve şifre hiçbir
+   yerde istenmez.
 3. **İskelet ve araçlar.** Yalnızca seçtiğin uygulamaları içeren bir
    monorepo, private bir GitHub reposu ve yığınının gerektirdiği araçların
    kontrolü.
 4. **Plan.** ASO araştırmasıyla bulunan, iki mağazada benzersiz uygulama adı
-   ve paket adı, kelimeler, reklam ve bildirim planları ve bağımlılık grafiği
-   ile paralel gruplu detaylı fazlar; tek turda onaylanır.
-5. **Önce Claude yapar.** Firebase, store konsolları, AdMob, RevenueCat ve
-   GitHub secret'ları CLI'lar, MCP'ler ve Chrome üzerinden kurulur. Yalnızca
-   gerçekten sana gereken işler İhtiyaç Merkezi'ne gider.
+   ve paket adı, kelimeler, reklam ve bildirim planları ve test matrisli,
+   bağımlılık grafikli, paralel gruplu detaylı fazlar. Tek onay, Claude'un
+   senin için kuracağı her şeyin listesi dahil hepsini kapsar.
+5. **Kurulumu Claude yapar.** Firebase, store konsolları, AdMob, RevenueCat,
+   anahtarlar ve GitHub secret'ları; CLI'lar, MCP'ler ve Chrome üzerinden.
+   Yalnızca gerçekten sana gereken işler İhtiyaç Merkezi'ne gider.
 6. **Tasarım.** Claude Design ile bir tasarım sistemi ve tüm ekranlar
    Claude'da oluşturulur. Arayüz işi senin onayından sonra başlar; backend ve
    release işleri bu sırada ilerler.
-7. **Geliştirme.** Fazlar paralel subagent'larda yürür. Her grup entegrasyon
-   ve kural denetimiyle biter; ilerleme Proje Merkezi'nde canlı görünür.
-8. **Release.** `./release.sh mobile all internal` → test →
+7. **Geliştirme.** Fazlar paralel subagent'larda yürür. Her grup entegrasyon,
+   kural denetimi ve edge ile negatif testlerle biter; ilerleme Proje
+   Merkezi'nde canlı görünür.
+8. **Release.** Bir güvenlik fazı, sonra `./release.sh mobile all internal` → test →
    `./release.sh mobile all promote`. Web ve panel tag ile deploy edilir:
    `./release.sh web`.
 9. **Operasyon (isteğe bağlı).** Yerel bir günlük rutin kararlılığı,
@@ -129,11 +136,12 @@ Diğer kurulum yolları:
 
 | Parça | Ne yapar |
 |---|---|
-| `skills/zero-to-store/references/rules.md` | 18 bölümlük kural seti (İngilizce; `rules.tr.md` Türkçe, CI ile senkron tutulur) |
+| `skills/zero-to-store/references/rules.md` | 20 bölümlük kural seti (İngilizce; `rules.tr.md` Türkçe, CI ile senkron tutulur) |
+| `skills/zero-to-store/references/store-facts.md` | Güncel store gereksinimleri ve son tarihler; tarihli ve resmî linkli |
 | `assets/repo/` | Monorepo iskeleti: `release.sh`, release scriptleri, değişen uygulamaya göre CI, tag ile deploy, pnpm workspace |
-| `assets/project-hub/` | Bağımlılıksız yerel web uygulaması: canlı yol haritası + İhtiyaç Merkezi (EN/TR arayüz) |
+| `assets/project-hub/` | Bağımlılıksız yerel web uygulaması: canlı yol haritası + İhtiyaç Merkezi (EN/TR arayüz) ve anahtarları göstermeden taşıyan `secret.mjs` |
 | `assets/store-screenshots/` | Her dil × cihaz için Flutter çekimi + store boyutlarında çerçeveli görseller |
-| `assets/templates/` | Metadata/ASO doğrulamalı Fastfile, CLAUDE/PLAN/PHASE/TODO, Claude Design brief'i ve günlük operasyon şablonları (EN + TR) |
+| `assets/templates/` | Metadata/ASO doğrulamalı Fastfile, CLAUDE/PLAN/PHASE/TODO, edge/negatif test kataloğu, erişim kuralı testi, Claude Design brief'i ve günlük operasyon şablonları (EN + TR) |
 | `commands/kickoff.md` | `/zero-to-store:kickoff` komutu |
 
 ## Release komutları (projende)
@@ -163,16 +171,15 @@ claude plugin update zero-to-store@zero-to-store
 ```
 
 Ya da otomatik güncellemeyi aç: `/plugin` → Marketplaces → zero-to-store → Enable auto-update.
-Mevcut projeler kuralların kendi kopyasını tutar (`docs/RULES.md`). Birini
-güncellemek için Claude'a "docs/RULES.md'yi en güncel zero-to-store
-kurallarıyla senkronla" demen yeterli.
+Mevcut projeler kuralların ve hub'ın kendi kopyasını tutar. Birini güncellemek
+için Claude'a "bu projeyi en güncel zero-to-store'a yükselt" demen yeterli.
 
 ## SSS
 
 - **Başka dillerde çalışır mı?** Claude seninle soruları da dahil her mesajda
   kendi dilinde konuşur ve dili CLAUDE.md'ye yazar, böylece sonraki
   session'lar da korur. Kurallar ve şablonlar İngilizce ve Türkçe gelir;
-  proje dokümanları senin dilini izler.
+  proje dokümanları ve Project Hub sayfası senin dilini izler.
 - **Her parçaya ihtiyacım var mı?** Hayır. Yalnızca istediğin uygulamalar
   oluşturulur. Web sitesi istemesen de küçük, yalnızca yasal sayfalardan
   oluşan bir site (gizlilik, koşullar, destek, hesap silme) yayınlanır, çünkü
@@ -182,11 +189,17 @@ kurallarıyla senkronla" demen yeterli.
   kendi API'ni getirebilir ya da backend'siz ilerleyebilirsin; kurallar buna
   uyum sağlar (kurallar Bölüm 13.11).
 - **Claude benim yerime neyi yapamaz?** Giriş yapmak, şifre ya da 2FA kodu
-  yazmak, geliştirici hesabı açmak, ücret ödemek, kimlik doğrulamasından
-  geçmek ve CAPTCHA çözmek. Geri kalan her şeyi hazırlar ve tek onayla yapar.
-- **Anahtarlarım nereye gidiyor?** Bilgisayarındaki `hub/inbox/` klasörüne
-  (asla commit'lenmez). Claude her değeri hedefine (env, GitHub Secrets,
-  `fastlane/keys/`) taşır ve sonra inbox'tan siler.
+  yazmak, geliştirici hesabı açmak, ücret ödemek, sözleşme kabul etmek,
+  kimlik doğrulamasından geçmek ve CAPTCHA çözmek. Geri kalan her şeyi
+  hazırlar ve tek onayla yapar.
+- **Claude anahtarlarımı görebilir mi?** Hayır. `hub/secret.mjs` anahtarı
+  CLI'dan, indirmeden ya da panodan alır, biçimini denetler, yerine koyar
+  (env, GitHub Secrets, `fastlane/keys/`) ve kopyayı siler. Değeri değil,
+  yalnızca "saved, format ok" yazar; projenin ayarları da Claude'un gizli
+  dosyaları açmasını engeller.
+- **İmzalama anahtarım ve store anahtarlarım repoda mı duruyor?** Yalnızca
+  şifreli bir kopyası. Kurtarma anahtarı senin şifre yöneticinde durur;
+  onunla yeni bir bilgisayar dosyaları tek komutla geri alır.
 
 ## Katkı
 

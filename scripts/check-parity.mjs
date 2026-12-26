@@ -6,12 +6,13 @@
 //   node scripts/check-parity.mjs a.md a.tr.md         -> one pair
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."); // also right when the path has spaces
 const SKILL = "skills/zero-to-store";
 const PAIRS = process.argv.length > 3 ? [[process.argv[2], process.argv[3]]] : [
   [`${SKILL}/references/rules.md`, `${SKILL}/references/rules.tr.md`],
-  ...["CLAUDE", "PLAN", "PHASE", "TODO", "DAILY_OPS", "DESIGN_BRIEF"].map((n) => [`${SKILL}/assets/templates/${n}.template.md`, `${SKILL}/assets/templates/tr/${n}.template.md`]),
+  ...["CLAUDE", "PLAN", "PHASE", "TODO", "DAILY_OPS", "DESIGN_BRIEF", "TESTING"].map((n) => [`${SKILL}/assets/templates/${n}.template.md`, `${SKILL}/assets/templates/tr/${n}.template.md`]),
   ["README.md", "README.tr.md"],
 ];
 
@@ -34,7 +35,7 @@ function shape(file) {
 
 let failed = 0;
 for (const [a, b] of PAIRS) {
-  if (!fs.existsSync(path.resolve(ROOT, a)) || !fs.existsSync(path.resolve(ROOT, b))) { console.log(`- skip ${a} (pair missing)`); continue; }
+  if (!fs.existsSync(path.resolve(ROOT, a)) || !fs.existsSync(path.resolve(ROOT, b))) { failed++; console.log(`✗ ${a} <-> ${b}\n  a file of the pair is missing`); continue; }
   const sa = shape(a);
   const sb = shape(b);
   const errors = [];

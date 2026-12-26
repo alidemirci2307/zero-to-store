@@ -6,9 +6,31 @@ The version in `.claude-plugin/plugin.json` is what users receive on update — 
 
 ## [Unreleased]
 ### Added
+- **Keys without showing them** (rules Section 16.8, `hub/SECRETS.md`): the new `hub/secret.mjs` takes a key from a CLI, a fresh download, the console's Copy button or a local generator and puts it into an env file, a target file, a command or GitHub Secrets. It prints only facts ("saved, format ok"), masks the value in command output and refuses masked previews, wrong formats, the same value in two fields, stale clipboards and targets git would commit. Recipes for every service of the stack. The skeleton's `.claude/settings.json` blocks Claude from reading the inbox, `.env` and key files.
+- **Edge and negative tests** (rules Section 19): every phase has a test matrix written before the code, with a catalog of situations (`TESTING.template.md`, EN + TR) and a ready access-rule test for database tables (`rls_test.sql.template`). `node hub/server.mjs --status` fails when a finished phase has no edge or negative case, or a case without an existing test; the phase view shows the counts.
+- **Test gate in releases:** `release.sh` runs `flutter analyze` and `flutter test` (web and panel: lint and test) before it changes or uploads anything. CI also tests the database rules and Edge Functions.
+- Security baseline (Section 20), environments and backups (13.12), Supabase's new key types (13.13), AI features (8.13), user-generated content (8.14), store forms and review access (8.15), AI answers in search (10.15) and the "ask last" ladder (17.13).
+- **Encrypted backup of the release files** (rules Section 12.5): `node hub/secret.mjs backup` puts an encrypted copy of the keystore, store keys and tester list into the repo, and `restore` brings them back on a new computer. Only the user has the recovery key, and `recovery --check` proves that it was saved. A backup file that somebody locked with another key is refused and reported.
+- The Project Hub page in any language (`hub/strings.json`), right-to-left languages on the page and in store screenshots, and title checks for promotional words in 20 languages.
+- `references/store-facts.md`: store requirements, sizes and deadlines with a check date and official links, so the rules no longer carry numbers that go stale.
+- "Upgrading an existing project" in `SKILL.md`: ask Claude to upgrade a project to the latest zero-to-store.
 ### Changed
+- **Far fewer questions** (Sections 17.6–17.9): at most one round of four questions instead of four rounds. Fifteen decisions get a best-practice default, shown under "Decided for you" in the one approval round. One yes to the setup batch covers everything Claude creates in your accounts, keys included.
+- **Claude is the default owner of every need.** A record goes to the user only with an `onlyUser` reason (sign-in, payment, contract, …). Needing approval is not a reason, and asking the user for a key fails the status check. The hub shows "Claude is on it" and, for your own steps, why it has to be you.
+- **Store keys and the Android keystore are no longer committed in plain form.** They are git-ignored; `--status` names plain copies that are still in git. "Upgrading an existing project" in `SKILL.md` has the steps.
+- `--status` fails on a phase status it does not know, such as `[done]` or `[blocked]`.
+- Release builds are obfuscated, upload their crash symbols and take public settings from `apps/mobile/env/prod.json`.
+- Hostinger deploys use an SSH deploy key instead of an FTP password. GitHub Actions are current (Node 24) and third-party ones are pinned to a commit; pnpm 12.
+- App Store screenshots are also rendered in 1206×2622, the size App Store Connect now requires.
 ### Fixed
+- The rules suggested `--dart-define` for secrets. Values compiled into an app can be read by anyone; only public values go in that way now.
+- `check_metadata` counted all device sizes of a language as one set, so a second iOS size stopped the release.
+- The Supabase keep-alive accepted 401 and 404 as success, although the project would still be paused.
+- The EN/TR parity check silently skipped every file when the repo path contained a space.
+- Store screenshots stop when a language has no headline, instead of rendering an empty one.
+- The hub's header no longer overflows on narrow screens.
 ### Removed
+- The Needs Center example that asked for an FTP password.
 
 ## [1.2.2] - 2026-11-01
 ### Added

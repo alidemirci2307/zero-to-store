@@ -112,6 +112,16 @@ export async function collect(form, item) {
     wrap.querySelector(".err").textContent = error;
     if (error && !firstBad) firstBad = input;
   }
+  // Two secrets with the same value: one was pasted into the wrong field
+  const secrets = (item.fields ?? []).filter((f) => f.type === "secret" && values[f.key]);
+  for (const [i, f] of secrets.entries()) {
+    const twin = secrets.slice(0, i).find((o) => values[o.key] === values[f.key]);
+    if (!twin) continue;
+    const wrap = form.querySelector(`.field[data-key="${CSS.escape(f.key)}"]`);
+    wrap.classList.add("invalid");
+    wrap.querySelector(".err").textContent = t("err.same", { other: twin.label });
+    firstBad ??= wrap.querySelector("input");
+  }
   if (firstBad) { firstBad.focus(); return null; }
   const note = form.querySelector('[name="__note"]').value.trim();
   return { values, files, note };

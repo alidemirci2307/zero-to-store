@@ -16,7 +16,8 @@ skills/zero-to-store/
   assets/project-hub/      local Project Hub (Node, no deps) + example need records
   assets/store-screenshots/  capture + render pipeline for store images
   assets/templates/        project templates (EN) and templates/tr/ (TR)
-scripts/                   validate.sh, check-parity.mjs, release.sh
+scripts/                   validate.sh, check-parity.mjs, check-refs.mjs, release.sh
+tests/                     hub, secret tool, release scripts and store checks (edge and negative cases)
 docs/images/               README images
 ```
 
@@ -27,8 +28,8 @@ docs/images/               README images
 ```
 
 It checks JSON/bash/JS/Ruby/YAML syntax, SKILL.md frontmatter, that the version is the
-same in `plugin.json`, `SKILL.md` and `CHANGELOG.md`, EN/TR parity and the example need
-records.
+same in `plugin.json`, `SKILL.md` and `CHANGELOG.md`, EN/TR parity, section references,
+the 300-line limit, the example need records, and runs `tests/`.
 
 - **Rules and templates are bilingual.** Change `rules.md` *and* `rules.tr.md` (and
   `templates/X` *and* `templates/tr/X`) in the same PR. Keep the same sections and numbered
@@ -38,9 +39,11 @@ records.
   appending new items.
 - **Tools stay dependency-free** (Node built-ins, bash, Ruby/fastlane). Keep every file
   under 300 lines (the rule set's own limit).
-- **Test tool changes in a sample project.** Examples: run the Project Hub against a
-  sample `PLAN.md`, run `release.sh` against a throwaway git repo with a fake `bundle`/`gh`
-  on `PATH`, render store screenshots with `--lang en`.
+- **Every tool change comes with edge and negative tests** in `tests/`, the same rule the
+  skill sets for apps (rules Section 19). Break the guard once and see the test fail. Check
+  the hub's look in a sample project and render store screenshots with `--lang en`.
+- **Numbers and dates of the stores** go into `references/store-facts.md` with the official
+  link and the date, not into the rules.
 - **Never commit secrets**, real account IDs or personal data in examples.
 - Add a line under `## [Unreleased]` in `CHANGELOG.md` for anything users will notice.
 - Commits follow Conventional Commits in English (`feat(hub): …`, `fix(release): …`,

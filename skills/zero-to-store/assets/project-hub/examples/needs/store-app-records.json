@@ -9,7 +9,7 @@
   "phases": [
     "01"
   ],
-  "summary": "Create the app record in App Store Connect and Play Console with the approved name and package name.",
+  "summary": "Claude creates the app record in App Store Connect and Play Console with the approved name and package name.",
   "why": "App names are unique on the App Store; if not reserved early, someone else can take it. Release automation and account verification (`fastlane verify_accounts`) do not work without these records.",
   "blocks": [
     "Phase 01 — iOS/Android project identifiers",
@@ -17,7 +17,7 @@
   ],
   "prerequisites": [
     "The **store-accounts** record must be completed.",
-    "An App ID (Identifier) registration in Apple for the package name — in step 1."
+    "The name, the package name and the store declarations were approved in the approval round."
   ],
   "copy": [
     {

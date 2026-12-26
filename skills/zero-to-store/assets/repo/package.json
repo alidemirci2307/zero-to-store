@@ -1,8 +1,8 @@
 {
   "name": "{{PROJE_SLUG}}",
   "private": true,
-  "packageManager": "pnpm@10.0.0",
-  "engines": { "node": ">=20" },
+  "packageManager": "pnpm@12.30.1",
+  "engines": { "node": ">=22" },
   "scripts": {
     "dev:panel": "pnpm --filter ./apps/panel dev",
     "dev:web": "pnpm --filter ./apps/web dev",

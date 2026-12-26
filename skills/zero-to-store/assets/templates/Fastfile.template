@@ -12,15 +12,11 @@
 #   fastlane android rollout fraction:0.5 · fastlane android halt · fastlane ios phased action:pause|resume|complete
 #   (or from the repo root: ./release.sh rollout|halt|resume-ios — RULES.md Section 18.5)
 #
-# Credential files (committed because the repo is private — RULES.md Section 12.5):
-#   fastlane/keys/play-service-account.json, fastlane/keys/AuthKey_<ID>.p8,
-#   android/keys/upload-keystore.jks + android/key.properties
-# For external TestFlight distribution: fastlane/beta_review_info.json (+ optional fastlane/testers.txt)
-# iOS signing: in Xcode > Runner > Signing, "Automatically manage signing" + Team selected;
-# Info.plist must have ITSAppUsesNonExemptEncryption = false (only for apps that use HTTPS only).
-#
-# WORKING DIRECTORY: the Fastfile Ruby code and sh() run inside fastlane/, while actions run at the
-# project root. To avoid confusion, ALL paths are absolute, based on ROOT.
+# Credential files (RULES.md Section 12.5, how to get them: hub/SECRETS.md): fastlane/keys/, android/keys/,
+# android/key.properties. External TestFlight: fastlane/beta_review_info.json (+ fastlane/testers.txt).
+# iOS signing: Xcode > Runner > Signing: "Automatically manage signing" + Team; Info.plist:
+# ITSAppUsesNonExemptEncryption = false (only for apps that use HTTPS only).
+# The Fastfile and sh() run inside fastlane/, actions at the project root, so ALL paths start at ROOT.
 
 require "json"
 require "shellwords"
@@ -105,6 +101,15 @@ lane :verify_accounts do |opts|
 end
 
 platform :android do
+  # Readable Crashlytics reports need these symbols (iOS uploads its own while building). Never stops a release.
+  def upload_symbols
+    app = StoreHelpers.firebase_app_id(CFG, APP_IDENTIFIER)
+    return UI.important("No Firebase app for #{APP_IDENTIFIER}: crash symbols not uploaded") unless app
+    Dir.chdir(ROOT) { sh("firebase crashlytics:symbols:upload --app=#{app} build/symbols/android") }
+  rescue StandardError => e
+    UI.important("Crash symbols not uploaded, reports of this build stay unreadable until you repeat it: #{e.message}")
+  end
+
   # Play upload; if the app has never been published (draft app), retries the release as a draft
   def play_upload(params)
     upload_to_play_store(**params.compact)
@@ -130,7 +135,8 @@ platform :android do
       File.write(File.join(dir, "#{code}.txt"), "#{notes[lang]}\n")
     end
 
-    Dir.chdir(ROOT) { sh("flutter build appbundle --release") }
+    Dir.chdir(ROOT) { sh("flutter build appbundle #{StoreHelpers.build_flags(CFG, 'android')}") }
+    upload_symbols
 
     base = {
       package_name: APP_IDENTIFIER, json_key: PLAY_JSON_KEY,
@@ -245,7 +251,7 @@ platform :ios do
     api_key = asc_api_key
 
     # Flutter build + Xcode settings; signed archive via gym (API key + automatic signing)
-    Dir.chdir(ROOT) { sh("flutter build ios --release --no-codesign") }
+    Dir.chdir(ROOT) { sh("flutter build ios --no-codesign #{StoreHelpers.build_flags(CFG, 'ios')}") }
     auth = ["-allowProvisioningUpdates", "-authenticationKeyPath", ASC_KEY_PATH.shellescape,
             "-authenticationKeyID", ASC_KEY_ID, "-authenticationKeyIssuerID", ASC_ISSUER_ID].join(" ")
     ipa = build_app(workspace: File.join(ROOT, "ios/Runner.xcworkspace"), scheme: "Runner",

@@ -6,19 +6,27 @@ import path from "node:path";
 export const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const FIELD_TYPES = ["text", "secret", "textarea", "select", "file", "confirm"];
 
+// Who does it? Claude, unless the record says which part only the user can do (RULES.md
+// Section 16.7). "It needs the user's approval" is not on this list on purpose.
+export const ONLY_USER = ["sign-in", "account", "payment", "verification", "legal", "secret-form", "device", "owner-info", "decision", "no-access"];
+const KEY_FILE = /\.(p8|p12|pfx|pem|key|jks|keystore|json)\b/i;
+const asksForKey = (f) => f.type === "secret" || (f.type === "file" && KEY_FILE.test(f.accept ?? ""));
+const isOpen = (item) => ["pending", "rejected"].includes(item.status ?? "pending");
+
 export const readJson = (file, fallback = null) => {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return fallback; }
 };
 
+// The inbox ignores itself, so a value can never be committed even without a root .gitignore
+export function ensureInbox(inbox) {
+  fs.mkdirSync(path.join(inbox, "files"), { recursive: true });
+  const gi = path.join(inbox, ".gitignore");
+  if (!fs.existsSync(gi)) fs.writeFileSync(gi, "# Submitted values are NEVER committed\n*\n");
+}
+
 export function createNeeds({ hub, root }) {
   const itemsDir = path.join(hub, "needs");
   const inbox = path.join(hub, "inbox");
-
-  function ensureInbox() {
-    fs.mkdirSync(path.join(inbox, "files"), { recursive: true });
-    const gi = path.join(inbox, ".gitignore");
-    if (!fs.existsSync(gi)) fs.writeFileSync(gi, "# Submitted values are NEVER committed\n*\n");
-  }
 
   // Record + inbox state -> UI view (values are NEVER returned)
   function load() {
@@ -33,13 +41,16 @@ export function createNeeds({ hub, root }) {
         }
         const sub = readJson(path.join(inbox, `${id}.json`));
         const base = item.status ?? "pending";
-        const open = base === "pending" || base === "rejected";
+        // Without an onlyUser reason a pending record is Claude's own job, not the user's
+        const claudes = base === "pending" && !item.onlyUser;
+        const submitted = Boolean(sub) && isOpen(item) && !claudes;
         return {
           ...item,
           phases: (item.phases ?? []).map(String),
-          status: sub && open ? "submitted" : base,
-          submittedAt: sub && open ? sub.submittedAt : null,
-          submittedSummary: sub && open
+          status: submitted ? "submitted" : claudes ? "claude" : base,
+          inInbox: Boolean(sub),
+          submittedAt: submitted ? sub.submittedAt : null,
+          submittedSummary: submitted
             ? { fields: Object.keys(sub.values ?? {}).length, files: Object.keys(sub.files ?? {}).length }
             : null,
         };
@@ -52,6 +63,12 @@ export function createNeeds({ hub, root }) {
     for (const k of ["title", "summary", "why"]) if (!item[k]) errs.push(`${k} is missing`);
     if (!Array.isArray(item.steps) || item.steps.length === 0) errs.push("steps is empty — write step by step where to find it");
     if (!Array.isArray(item.fields) || item.fields.length === 0) errs.push("fields is empty");
+    if (item.onlyUser && !ONLY_USER.includes(item.onlyUser)) {
+      errs.push(`onlyUser "${item.onlyUser}" is not a reason (use ${ONLY_USER.join(", ")}). Needing the user's approval is not one: ask once in the setup batch, then do it yourself`);
+    } else if (isOpen(item) && item.onlyUser && item.onlyUser !== "no-access") {
+      const key = (item.fields ?? []).find(asksForKey);
+      if (key) errs.push(`asks the user for a key (${key.key}). Leave only the "${item.onlyUser}" step to the user and fetch the key yourself (hub/SECRETS.md), or use onlyUser "no-access" and say in \`why\` what you tried`);
+    }
     const keys = new Set();
     for (const f of item.fields ?? []) {
       if (!f.key || keys.has(f.key)) errs.push(`field key missing/duplicated: ${f.key}`);
@@ -87,8 +104,11 @@ export function createNeeds({ hub, root }) {
       }
       if (f.pattern && !new RegExp(f.pattern).test(String(v))) return [400, `${f.label}: invalid format`];
       if (f.type === "select" && !f.options.some((o) => (o.value ?? o) === v)) return [400, `${f.label}: invalid selection`];
+      const twin = f.type === "secret" && item.fields.find((o) => o.type === "secret" && o.key !== f.key && values[o.key] === v);
+      if (twin) return [400, `${f.label}: same value as "${twin.label}" — one of them was pasted into the wrong field`];
       values[f.key] = v;
     }
+    ensureInbox(inbox);
     const fileDir = path.join(inbox, "files", id);
     fs.rmSync(fileDir, { recursive: true, force: true });
     const fileMeta = {};
@@ -103,5 +123,5 @@ export function createNeeds({ hub, root }) {
     return [200, "ok"];
   }
 
-  return { ensureInbox, load, validate, submit, inbox };
+  return { ensureInbox: () => ensureInbox(inbox), load, validate, submit, inbox };
 }

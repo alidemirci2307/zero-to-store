@@ -3,20 +3,23 @@
   "title": "App Store Connect API key",
   "category": "Apple",
   "priority": "high",
-  "status": "pending",
+  "status": "processed",
+  "processedBy": "claude",
+  "processedAt": "2026-10-14T10:20:00Z",
+  "processedNote": "Created the team key `fastlane` (App Manager) in App Store Connect, downloaded the .p8 straight to `fastlane/keys/` without opening it; `fastlane verify_accounts platform:ios` passed.",
   "createdAt": "2026-10-13T09:10:00Z",
   "eta": "5 min",
   "phases": [
     "09"
   ],
-  "summary": ".p8 key file + Key ID + Issuer ID — for TestFlight and App Store uploads.",
+  "summary": "Claude creates the .p8 key with its Key ID and Issuer ID, for TestFlight and App Store uploads.",
   "why": "fastlane uses this key to upload the iOS build to TestFlight/App Store and to manage certificates/profiles automatically (without 2FA prompts).",
   "blocks": [
     "Phase 09 — iOS release automation"
   ],
   "prerequisites": [
-    "**Admin** role in App Store Connect (required to create the key).",
-    "The **store-accounts** record must be completed; the key is created in that account."
+    "**console-sign-ins** and **store-accounts** must be completed.",
+    "The account needs the **Admin** or **Account Holder** role; the Account Holder requests API access once."
   ],
   "steps": [
     {
@@ -33,12 +36,12 @@
       "detail": "Name: `fastlane`. Access: **App Manager**. Click **Generate**."
     },
     {
-      "title": "Download the key",
-      "detail": "**Download API Key** → `AuthKey_XXXXXXXXXX.p8`. This file can be downloaded **only once**."
+      "title": "Download the key and move it into the inbox",
+      "detail": "**Download API Key** works only **once**. Then `node hub/secret.mjs file asc-api-key p8 'AuthKey_*.p8'`."
     },
     {
-      "title": "Copy the Key ID and Issuer ID",
-      "detail": "The Key ID is on the key's row in the list; the Issuer ID is shown above the table."
+      "title": "Read the Key ID and Issuer ID",
+      "detail": "They are not secret: the Key ID is on the key's row, the Issuer ID is above the table."
     }
   ],
   "warnings": [

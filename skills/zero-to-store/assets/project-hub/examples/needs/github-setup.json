@@ -10,27 +10,27 @@
     "01",
     "07"
   ],
-  "summary": "Protect the main branch and add the secrets the deploy workflows need.",
+  "summary": "Claude protects the main branch and the release tags and stores the deploy secrets, with the GitHub CLI.",
   "why": "Tags and GitHub Releases are the project's backup; a force-push to main or a deletion would corrupt that history. The web/panel deploy runs in GitHub Actions on a tag and reads the FTP/Firebase credentials from secrets (RULES.md Sections 15.9, 12.6).",
   "blocks": [
     "Automatic web/panel deploy",
     "Supabase keep-alive"
   ],
   "prerequisites": [
-    "The repo should have been created by Claude with `gh repo create --private` (if that failed, first create a **private** repo at github.com/new and enter its URL below)."
+    "**console-sign-ins** must be completed (`gh auth login`)."
   ],
   "steps": [
     {
-      "title": "Repo → **Settings → Rules → Rulesets → New branch ruleset**",
-      "detail": "Name: `main`, Enforcement: **Active**, Target: **Include default branch**. Check: **Restrict deletions**, **Block force pushes**, **Require status checks to pass** → `CI`. Click **Create**."
+      "title": "Create the private repo",
+      "detail": "`gh repo create <name> --private --source . --push`"
     },
     {
-      "title": "Protect tags too",
-      "detail": "**New tag ruleset** → Target: the `**/v*` pattern → **Restrict deletions** + **Restrict updates** (tags are immutable)."
+      "title": "Protect `main` and the release tags",
+      "detail": "`gh api repos/{owner}/{repo}/rulesets`: no deletion or force push on `main`, `CI` required; no deletion or update of `**/v*` tags. By hand: **Settings → Rules → Rulesets**. GitHub offers this for private repos only on paid plans; otherwise it is noted in docs/DECISIONS.md."
     },
     {
-      "title": "Add the secrets: **Settings → Secrets and variables → Actions → New repository secret**",
-      "detail": "Hostinger: `HOSTINGER_FTP_SERVER`, `HOSTINGER_FTP_USERNAME`, `HOSTINGER_FTP_PASSWORD` · Firebase: `FIREBASE_SERVICE_ACCOUNT` · Supabase: `SUPABASE_URL`, `SUPABASE_ANON_KEY`. Claude will list the values for you from the relevant records."
+      "title": "Store the Actions secrets without showing them",
+      "detail": "`node hub/secret.mjs pipe <need> <field> -- gh secret set <NAME>`; `gh secret list` then shows the names only."
     }
   ],
   "fields": [
@@ -46,11 +46,6 @@
     {
       "key": "rules_done",
       "label": "The main and tag protection rules are **active**",
-      "type": "confirm"
-    },
-    {
-      "key": "secrets_done",
-      "label": "The required Actions secrets have been added",
       "type": "confirm"
     }
   ]

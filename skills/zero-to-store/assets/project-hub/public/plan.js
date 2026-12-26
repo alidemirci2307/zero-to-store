@@ -95,6 +95,8 @@ function callout(a) {
 function needChip(p) {
   if (!p.needs.length) return "";
   if (p.openNeeds.length) return `<a class="pchip pchip-warn" href="#/needs/${esc(p.openNeeds[0].id)}">${icon("users")} ${t("pc.waiting", { n: p.openNeeds.length })}</a>`;
+  const own = p.needs.filter((n) => n.status === "claude");
+  if (own.length) return `<a class="pchip pchip-claude" href="#/needs/${esc(own[0].id)}">${icon("spark")} ${t("pc.claude", { n: own.length })}</a>`;
   return `<span class="pchip pchip-ok">${icon("check")} ${t("pc.ready")}</span>`;
 }
 
@@ -142,7 +144,8 @@ function phaseDrawer(p, a) {
     [t("d.status"), PHASE_STATUS[p.view]], [t("d.group"), p.group || "—"], [t("d.estimate"), p.estimate || "—"],
     [t("d.actual"), p.duration || "—"], [t("d.start"), p.start || "—"], [t("d.end"), p.end || "—"],
     [t("d.deps"), p.deps.length ? p.deps.join(", ") : "—"], [t("d.blocks"), p.blocks.length ? p.blocks.join(", ") : "—"],
-  ].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
+    ...(p.tests && !p.tests.none ? [[t("d.tests"), t("d.testsValue", { h: p.tests.happy, e: p.tests.edge, n: p.tests.negative })]] : []),
+  ].map(([k, v], i) => `<div${i === 8 ? ' class="wide"' : ""}><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
   const needs = p.needs.length ? `<div class="d-needs"><h3>${icon("users")} ${t("d.needs")}</h3>
     ${p.needs.map((n) => `<a class="d-need ${isOpenNeed(n.status) ? "is-open" : ""}" href="#/needs/${esc(n.id)}">
       <span><strong>${esc(n.title)}</strong><span>${md(n.summary ?? "")}</span></span>

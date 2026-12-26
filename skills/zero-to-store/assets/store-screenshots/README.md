@@ -54,6 +54,13 @@ const kScreenshotLocale = String.fromEnvironment('SCREENSHOT_LOCALE');
   - `playType`: `phoneScreenshots` / `sevenInchScreenshots` / `tenInchScreenshots`
   - `deviceWidth`: frame width (vw)
 
+  App Store Connect requires the medium iPhone size (`ios63`, 1206×2622) and shows the
+  large one (`ios69`, 1320×2868) on big phones, so both are produced from the same raw
+  screens. From April 2027, apps built with the iOS 27.1 SDK or later also need iPhone Duo
+  screenshots: 1398×2034 (outer display) and 2007×2853 (inner display), each captured on
+  the iPhone Duo simulator because the layout really differs. Check the current list in
+  `docs/STORE_FACTS.md` before every release.
+
   If iPad is supported, add `{ "id": "ipad13", "store": "ios", "device": "ipad", "raw":
   "ipad", "width": 2064, "height": 2752, "deviceWidth": 84 }`.
 - `slides`: the order is the store order. At least 3 slides on iOS and at least 4 on

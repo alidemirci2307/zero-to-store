@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/release/web.sh — ./release.sh <web|panel> [patch|minor|major]
-# Local build check -> package.json version + CHANGELOG -> commit -> tag <app>/vX.Y.Z -> push.
+# Local lint, test and build check -> package.json version + CHANGELOG -> commit -> tag <app>/vX.Y.Z -> push.
 # The deploy and the GitHub Release (dist.zip backup) are done by the CI that picks up the tag
 # (.github/workflows/deploy-<app>-*.yml). Rollback: run the workflow manually with an older tag.
 set -euo pipefail
@@ -10,7 +10,7 @@ BUMP="${2:-patch}"
 DIR="$ROOT/apps/$APP"
 [[ -f "$DIR/package.json" ]] || die "apps/$APP/package.json not found"
 [[ "$BUMP" == "none" ]] && die "no 'none' for web/panel; to redeploy the same version, run the workflow with the tag"
-command -v pnpm >/dev/null || die "pnpm not found (corepack enable)"
+command -v pnpm >/dev/null || die "pnpm not found (npm install -g pnpm)"
 require_clean_main
 
 CURRENT=$(node -p "require('$DIR/package.json').version")
@@ -19,7 +19,12 @@ TAG="$APP/v$NEW"
 [[ -n "$(unreleased_items "$DIR/CHANGELOG.md")" ]] || die "apps/$APP/CHANGELOG.md [Unreleased] is empty — nothing to release"
 tag_exists "$TAG" && die "$TAG already exists"
 
-info "$APP $CURRENT -> $NEW: build check"
+info "$APP $CURRENT -> $NEW: lint, test and build check"
+node -e 'process.exit(require(process.argv[1]).scripts?.test ? 0 : 1)' "$DIR/package.json" ||
+  info "WARNING: apps/$APP has no test script (RULES.md Section 19)"
+for step in lint test; do
+  (cd "$ROOT" && pnpm --filter "./apps/$APP" run --if-present "$step") || die "$step failed — version and tag were not created"
+done
 (cd "$ROOT" && pnpm --filter "./apps/$APP" build) || die "build failed — version and tag were not created"
 
 node -e '

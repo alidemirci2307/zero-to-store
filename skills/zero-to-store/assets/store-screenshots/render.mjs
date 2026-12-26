@@ -24,6 +24,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 // *word* in the title -> accent color
 const rich = (s) => esc(s).replace(/\*([^*]+)\*/g, "<em>$1</em>");
 const pick = (obj, lang) => (typeof obj === "string" ? obj : obj?.[lang] ?? "");
+const RTL = new Set(["ar", "he", "iw", "fa", "ur", "ps", "ckb", "sd", "ug", "yi", "dv"]);
+const isRtl = (lang) => RTL.has(lang.toLowerCase().split(/[-_]/)[0]);
 const fileUrl = (p) => pathToFileURL(p).href;
 
 function findChrome() {
@@ -32,7 +34,8 @@ function findChrome() {
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
     "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser",
-    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    ...[process.env.ProgramFiles, process.env["ProgramFiles(x86)"], process.env.LOCALAPPDATA].filter(Boolean)
+      .flatMap((d) => [path.join(d, "Google/Chrome/Application/chrome.exe"), path.join(d, "Microsoft/Edge/Application/msedge.exe")]),
   ].filter(Boolean);
   const found = candidates.find((c) => fs.existsSync(c));
   if (!found) throw new Error("Chrome not found. Provide the path via the CHROME_PATH environment variable.");
@@ -54,7 +57,7 @@ function deviceHtml(device, rawPath, statusBar) {
 function page({ lang, width, height, theme, body, bodyClass = "" }) {
   const t = { ...cfg.brand, ...theme };
   const vars = `--bg1:${t.background[0]};--bg2:${t.background[1]};--text:${t.text};--accent:${t.accent};--font:${t.font}`;
-  return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8">
+  return `<!doctype html><html lang="${esc(lang)}" dir="${isRtl(lang) ? "rtl" : "ltr"}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=${width},height=${height}">
 <link rel="stylesheet" href="${fileUrl(path.join(DIR, "frame.css"))}"><style>:root{${vars}}</style></head>
 <body class="${bodyClass}"><div class="glow glow-1"></div><div class="glow glow-2"></div><div class="grid"></div>${body}</body></html>`;
@@ -126,6 +129,13 @@ async function main() {
       cfg.slides.forEach((s, i) => jobs.push({ ...slideJob(lang, target, s, i), group: `${lang} · ${target.id} (${target.width}×${target.height})` }));
     }
     if (cfg.featureGraphic && !args.target) jobs.push({ ...featureJob(lang), group: `${lang} · Play feature graphic` });
+  }
+  // A language without its headline would be rendered as an empty image and uploaded unnoticed
+  const untranslated = langs.flatMap((lang) => [...cfg.slides.map((s, i) => [`slide ${i + 1} title`, s.title]), ...(cfg.featureGraphic ? [["feature graphic title", cfg.featureGraphic.title]] : [])]
+    .filter(([, text]) => !pick(text, lang).trim()).map(([what]) => `${lang}: ${what}`));
+  if (untranslated.length) {
+    console.error(`Missing texts in screenshots.config.json (${untranslated.length}):\n  ${untranslated.join("\n  ")}`);
+    process.exit(1);
   }
   const missing = [...new Set(jobs.filter((j) => !fs.existsSync(j.raw)).map((j) => path.relative(ROOT, j.raw)))];
   if (missing.length) {

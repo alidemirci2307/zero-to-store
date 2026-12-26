@@ -1,0 +1,66 @@
+{
+  "id": "console-sign-ins",
+  "title": "Sign in once, Claude does the rest",
+  "category": "Accounts",
+  "priority": "high",
+  "status": "pending",
+  "onlyUser": "sign-in",
+  "createdAt": "2026-10-13T08:50:00Z",
+  "eta": "10 min",
+  "phases": [
+    "01"
+  ],
+  "summary": "Sign in to the consoles and command-line tools Claude will use. Claude never sees or types a password or a code.",
+  "why": "With these sessions open, Claude creates the projects, app records and keys itself, after your one approval, and you are not asked for a single key. Passwords, 2FA codes and passkeys are only yours.",
+  "blocks": [
+    "Everything that touches a console: stores, Firebase, AdMob, GitHub, hosting"
+  ],
+  "steps": [
+    {
+      "title": "In Chrome, sign in with the Google account of your Play developer account",
+      "detail": "The same account covers Play Console, Google Cloud, Firebase, AdMob and Search Console. Sign out of other Google accounts in that Chrome profile, or tell Claude which one is right.",
+      "url": "https://play.google.com/console",
+      "urlLabel": "Play Console"
+    },
+    {
+      "title": "In Chrome, sign in to App Store Connect and Apple Developer",
+      "detail": "Apple sessions end after a while. If Claude finds you signed out later, only the Apple work waits.",
+      "url": "https://appstoreconnect.apple.com",
+      "urlLabel": "App Store Connect"
+    },
+    {
+      "title": "In a terminal, sign in to the command-line tools",
+      "detail": "Run `gh auth login`, then `firebase login`, then `gcloud auth login`. Each one opens the browser. Claude has already installed the tools."
+    },
+    {
+      "title": "Sign in to the other services of your project",
+      "detail": "Only the ones you chose: your backend (Supabase), RevenueCat, your hosting and your DNS provider."
+    }
+  ],
+  "warnings": [
+    "Never send a password or a code in the chat or in this form. There is no field for it on purpose."
+  ],
+  "fields": [
+    {
+      "key": "google",
+      "label": "Google consoles are signed in",
+      "type": "confirm"
+    },
+    {
+      "key": "apple",
+      "label": "App Store Connect and Apple Developer are signed in",
+      "type": "confirm"
+    },
+    {
+      "key": "cli",
+      "label": "`gh`, `firebase` and `gcloud` are signed in",
+      "type": "confirm"
+    },
+    {
+      "key": "others",
+      "label": "The other services I use are signed in",
+      "type": "confirm",
+      "required": false
+    }
+  ]
+}

@@ -4,9 +4,11 @@
 # All functions take the CFG hash from the Fastfile as a parameter:
 #   { root:, locales: { "en" => { android: "en-US", ios: "en-US" } }, default_lang: "en" }
 require "fileutils"
+require "json"
 
 module StoreHelpers
-  IOS_LIMITS = { "name" => 30, "subtitle" => 30, "keywords" => 100, "promotional_text" => 170, "description" => 4000 }.freeze
+  IOS_LIMITS = { "name" => 30, "subtitle" => 30, "promotional_text" => 170, "description" => 4000 }.freeze
+  KEYWORD_BYTES = 100 # bytes, not characters: ş is 2 bytes, 家 is 3
   IOS_REQUIRED = %w[name subtitle keywords description privacy_url support_url].freeze
   IOS_ROOT_REQUIRED = %w[copyright primary_category].freeze
   ANDROID_LIMITS = { "title" => 30, "short_description" => 80, "full_description" => 4000 }.freeze
@@ -14,9 +16,23 @@ module StoreHelpers
   PLAY_NOTES_LIMIT = 500
   IOS_SHOTS = 3..10   # rule: the first 3 screenshots tell the story (Apple allows: 1-10)
   PLAY_SHOTS = 4..8   # Play: 2-8; at least 4 to be featured
-  # Play metadata policy: performance/promotional wording in the title is forbidden
-  PROMO_WORDS = %w[best top free sale discount cheapest
-                   en\ iyi ücretsiz bedava indirim].freeze
+  # Play metadata policy: "best", "free" and "discount" are forbidden in the title, in every language. The English
+  # list is applied everywhere. A language without a list gets a warning, so nobody believes it was checked.
+  PROMO_WORDS = {
+    "en" => %w[best top free sale discount cheapest], "tr" => ["en iyi", "ücretsiz", "bedava", "indirim"],
+    "es" => %w[mejor gratis gratuito gratuita descuento], "pt" => %w[melhor grátis gratuito gratuita desconto],
+    "fr" => %w[meilleur meilleure gratuit gratuite remise], "de" => %w[beste bester bestes kostenlos gratis rabatt],
+    "it" => %w[migliore gratis gratuito gratuita sconto], "nl" => %w[beste gratis korting],
+    "pl" => ["najlepszy", "najlepsza", "najlepsze", "darmowy", "darmowa", "za darmo", "zniżka"],
+    "ru" => %w[лучший лучшая лучшее бесплатно бесплатный скидка], "uk" => %w[найкращий найкраща безкоштовно знижка],
+    "id" => %w[terbaik gratis diskon], "vi" => ["tốt nhất", "miễn phí", "giảm giá"], "th" => %w[ดีที่สุด ฟรี ลดราคา],
+    "ar" => %w[الأفضل مجاني مجانا مجانًا خصم], "he" => ["הכי טוב", "חינם", "הנחה"],
+    "hi" => ["सबसे अच्छा", "सर्वश्रेष्ठ", "मुफ़्त", "मुफ्त", "छूट"],
+    "ja" => %w[最高 無料 割引 セール], "ko" => %w[최고 무료 할인], "zh" => %w[最佳 最好 免费 免費 折扣]
+  }.freeze
+  LEGACY_CODES = { "iw" => "he", "in" => "id" }.freeze # Google Play still uses the old codes
+  # Written without spaces: a word is searched anywhere in the text instead of between word limits
+  NO_SPACES = /[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Thai}]/
   # May count as promotional depending on context (e.g. "New York" is a valid name) -> warning
   SOFT_PROMO_WORDS = %w[new yeni kampanya].freeze
   EMOJI = /\p{Extended_Pictographic}/
@@ -34,6 +50,22 @@ module StoreHelpers
     raise "no version line in pubspec.yaml" unless line
     name, code = line.split("+")
     [name, code.to_i]
+  end
+
+  # Flags of every release build: public settings from env/prod.json (RULES.md Section 13.12) and
+  # obfuscated code whose symbols go to build/symbols (Section 14.1)
+  def build_flags(cfg, platform)
+    flags = "--release --obfuscate --split-debug-info=build/symbols/#{platform}"
+    File.exist?(File.join(cfg[:root], "env/prod.json")) ? "#{flags} --dart-define-from-file=env/prod.json" : flags
+  end
+
+  # The Firebase app id of this package in google-services.json, or nil
+  def firebase_app_id(cfg, package)
+    text = read(File.join(cfg[:root], "android/app/google-services.json")) or return nil
+    clients = JSON.parse(text)["client"].to_a.map { |c| c["client_info"].to_h }
+    clients.find { |c| c.dig("android_client_info", "package_name") == package }&.fetch("mobilesdk_app_id", nil)
+  rescue JSON::ParserError
+    nil
   end
 
   # Converts a CHANGELOG section ("1.2.0" or "Unreleased") into plain text suitable for the store
@@ -67,18 +99,19 @@ module StoreHelpers
 
   # strict: true  -> production: every file and screenshot is required
   # strict: false -> internal: only files that EXIST are validated
+  # platform: "android" | "ios" | "all" -> an Android-only app is not stopped by missing iOS texts
   # Returns: [errors, warnings]
-  def metadata_report(cfg, strict:)
+  def metadata_report(cfg, strict:, platform: "all")
     errors = []
     warnings = []
     ios_root = File.join(cfg[:root], "fastlane/metadata/ios")
-    IOS_ROOT_REQUIRED.each do |f|
-      errors << "ios: #{f}.txt missing" if strict && read(File.join(ios_root, "#{f}.txt")).to_s.empty?
+    if platform != "android"
+      IOS_ROOT_REQUIRED.each do |f|
+        errors << "ios: #{f}.txt missing" if strict && read(File.join(ios_root, "#{f}.txt")).to_s.empty?
+      end
+      cfg[:locales].each_value { |loc| check_ios(cfg, loc[:ios], strict, errors, warnings) }
     end
-    cfg[:locales].each_value do |loc|
-      check_ios(cfg, loc[:ios], strict, errors, warnings)
-      check_android(cfg, loc[:android], strict, errors, warnings)
-    end
+    cfg[:locales].each_value { |loc| check_android(cfg, loc[:android], strict, errors, warnings) } if platform != "ios"
     [errors, warnings]
   end
 
@@ -96,12 +129,17 @@ module StoreHelpers
     end
     keywords = read(File.join(dir, "keywords.txt"))
     check_keywords(tag, keywords, [read(File.join(dir, "name.txt")), read(File.join(dir, "subtitle.txt"))], errors, warnings) if keywords
-    shots = Dir.glob(File.join(cfg[:root], "fastlane/screenshots", locale, IMG)).size
-    errors << "#{tag}: #{shots} screenshots (must be #{IOS_SHOTS})" if (strict || shots.positive?) && !IOS_SHOTS.cover?(shots)
+    # Every device size is a set of its own (01_ios69.jpg, 01_ios63.jpg, 01_ipad13.jpg); Apple's limit is per set
+    sets = Dir.glob(File.join(cfg[:root], "fastlane/screenshots", locale, IMG))
+              .group_by { |f| File.basename(f, ".*")[/\A\d+_(.+)\z/, 1] || "all" }
+    errors << "#{tag}: no screenshots" if strict && sets.empty?
+    sets.sort.each { |set, files| errors << "#{tag}: #{files.size} screenshots for #{set} (must be #{IOS_SHOTS})" unless IOS_SHOTS.cover?(files.size) }
   end
 
   # Apple keywords: comma-separated, no spaces; words from the name/subtitle and duplicates are wasted
   def check_keywords(tag, keywords, name_parts, errors, warnings)
+    errors << "#{tag}: keywords #{keywords.bytesize}/#{KEYWORD_BYTES} bytes" if keywords.bytesize > KEYWORD_BYTES
+    errors << "#{tag}: keywords must be separated by the plain comma , (found #{keywords[/[、，،؛；;]/]})" if keywords.match?(/[、，،؛；;]/)
     errors << "#{tag}: keywords contain a space after a comma" if keywords.include?(", ")
     errors << "#{tag}: keywords contain a line break" if keywords.include?("\n")
     terms = keywords.split(",").map { |t| t.strip.downcase }.reject(&:empty?)
@@ -124,15 +162,18 @@ module StoreHelpers
     title = read(File.join(dir, "title.txt"))
     if title
       errors << "#{tag}: title contains an emoji (Play policy)" if title.match?(EMOJI)
-      errors << "#{tag}: title is all UPPERCASE (forbidden unless it is a brand)" if title.length > 3 && title == title.upcase && title.match?(/[[:alpha:]]{4}/)
-      bad = promo_hits(title)
+      errors << "#{tag}: title is all UPPERCASE (forbidden unless it is a brand)" if title.match?(/[[:alpha:]]{4}/) && title == title.upcase && title != title.downcase # scripts without case are fine
+      lang = locale[/\A[a-z]+/i].to_s.downcase.then { |l| LEGACY_CODES[l] || l }
+      bad = promo_hits(title, promo_words(lang))
+      warnings << "#{tag}: no word list for \"#{lang}\"; check the title for words like best, free or discount yourself" unless PROMO_WORDS.key?(lang)
       errors << "#{tag}: promotional/performance wording in title: #{bad.join(', ')}" unless bad.empty?
       soft = promo_hits(title, SOFT_PROMO_WORDS)
       warnings << "#{tag}: possibly promotional word in title: #{soft.join(', ')}" unless soft.empty?
     end
     short = read(File.join(dir, "short_description.txt"))
     warnings << "#{tag}: short description contains an emoji" if short&.match?(EMOJI)
-    warnings << "#{tag}: promotional wording in short description: #{promo_hits(short).join(', ')}" if short && !promo_hits(short).empty?
+    hits = short ? promo_hits(short, promo_words(locale[/\A[a-z]+/i].to_s.downcase)) : []
+    warnings << "#{tag}: promotional wording in short description: #{hits.join(', ')}" unless hits.empty?
     shots = Dir.glob(File.join(dir, "images/phoneScreenshots", IMG)).size
     errors << "#{tag}: #{shots} phone screenshots (must be #{PLAY_SHOTS})" if (strict || shots.positive?) && !PLAY_SHOTS.cover?(shots)
     %w[featureGraphic icon].each do |img|
@@ -140,11 +181,16 @@ module StoreHelpers
     end
   end
 
-  def promo_hits(text, words = PROMO_WORDS)
+  def promo_words(lang) = (PROMO_WORDS["en"] + (PROMO_WORDS[LEGACY_CODES[lang] || lang] || [])).uniq
+
+  def promo_hits(text, words)
     # Turkish uppercase (İ/I) does not match with /i; the Turkish-rule lowercased form is also tried
     forms = [text, text.downcase(:turkic)]
-    hits = words.select { |w| forms.any? { |t| t.match?(/(?<![[:alnum:]])#{w}(?![[:alnum:]])/i) } }
-    hits << "#1" if words.equal?(PROMO_WORDS) && text.match?(/#\s?1(?!\d)|no\.?\s?1(?!\d)/i)
+    hits = words.select do |w|
+      pattern = w.match?(NO_SPACES) ? /#{w}/ : /(?<![[:alnum:]])#{w}(?![[:alnum:]])/i
+      forms.any? { |t| t.match?(pattern) }
+    end
+    hits << "#1" if !words.equal?(SOFT_PROMO_WORDS) && text.match?(/#\s?1(?!\d)|no\.?\s?1(?!\d)/i)
     hits
   end
 end

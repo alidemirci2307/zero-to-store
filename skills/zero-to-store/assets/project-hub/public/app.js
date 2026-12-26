@@ -1,7 +1,7 @@
 // Project Hub — routing (#/plan, #/plan/<phase>, #/needs, #/needs/<id>),
 // live refresh (every 4s), theme and top navigation.
 import { toast, store } from "./format.js";
-import { t, lang, setLang, applyStatic } from "./i18n.js";
+import { t, otherLang, setLang, applyStatic } from "./i18n.js";
 import { createNeedsView, isOpenNeed } from "./needs.js";
 import { createPlanView } from "./plan.js";
 import { createOpsView } from "./ops.js";
@@ -15,7 +15,7 @@ async function api(url, opts = {}) {
   const res = await fetch(url, { ...opts, headers: { "X-Hub-Token": TOKEN, "Content-Type": "application/json" } });
   if (res.status === 401) { location.reload(); throw new Error("reload"); }
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || `Hata ${res.status}`);
+  if (!res.ok) throw new Error(body.error || `Error ${res.status}`);
   return body;
 }
 
@@ -93,10 +93,14 @@ $("theme").addEventListener("click", () => {
   toast(t(next === "light" ? "theme.light" : next === "dark" ? "theme.dark" : "theme.system"));
 });
 
-// Language: static markup + toggle button (EN <-> TR)
+// Language: static markup + a button for the other language, if there is one
 applyStatic();
-$("lang").textContent = lang === "tr" ? "EN" : "TR";
-$("lang").addEventListener("click", () => setLang(lang === "tr" ? "en" : "tr"));
+$("lang").hidden = !otherLang;
+if (otherLang) {
+  $("lang").textContent = otherLang.slice(0, 2).toUpperCase();
+  $("lang").setAttribute("aria-label", new Intl.DisplayNames([otherLang], { type: "language" }).of(otherLang));
+  $("lang").addEventListener("click", () => setLang(otherLang));
+}
 
 window.addEventListener("hashchange", route);
 window.addEventListener("resize", movePill);

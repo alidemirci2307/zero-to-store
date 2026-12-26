@@ -4,9 +4,10 @@
 > docs/RULES.md, then set up a SHORT CLAUDE.md that references it (an index,
 > ≤400 lines), an empty TODO.md, and the Project Hub (hub/) (see Section 17.0
 > and 16 — the order and file structure are defined there authoritatively).
-> Then run the kickoff interview of Sections 17.8–17.9 (adaptive rounds,
-> best-practice defaults) and set up the project skeleton for what the user
-> chose. Talk to the user in their language throughout (Section 17.10).
+> Then run the kickoff interview of Sections 17.8–17.9 (one short round at
+> most, best-practice defaults for the rest) and set up the project skeleton
+> for what was decided. Talk to the user in their language throughout
+> (Section 17.10).
 > In every later session: first read CLAUDE.md, PLAN.md and TODO.md, run
 > `node hub/server.mjs --status`; remind the user of the completed phases, the
 > next phase, the pending tasks and what is expected from the user (with the
@@ -24,9 +25,12 @@
 
 - **Fixed vs chosen:** the mobile stack, Firebase Analytics + Crashlytics
   and the admin panel stack are FIXED. The backend, web presence, hosting,
-  admin panel, monetization, languages and design approach are CHOSEN in
-  the kickoff interview (Section 17.8); they are never assumed.
+  admin panel, monetization, languages and design approach are DECIDED at
+  kickoff (Section 17.8): a few are asked, the rest get the best-practice
+  default, and all of them are shown in the approval round.
 - **Mobile:** Flutter (Dart). State management: Riverpod. Routing: go_router.
+  The Flutter version is pinned in `apps/mobile/.fvmrc`; CI reads it and
+  releases are built with the same version.
 - **Backend:** chosen at kickoff. Recommended default: Supabase (Auth,
   Postgres DB, Edge Functions, Realtime), either Supabase Cloud or
   self-hosted Supabase on the user's own server; RLS (Row Level Security)
@@ -36,8 +40,8 @@
   changes with each choice.
 - **Storage:** If file/media storage is needed, Cloudflare R2 is used
   (S3-compatible API; free egress). Supabase Storage is considered only for
-  very small and simple needs; the choice is presented to the user with its
-  rationale.
+  very small and simple needs; the choice is listed in the approval round
+  with its reason.
 - **Realtime (socket):** Supabase Realtime is used for real-time needs; no
   separate socket server or third-party service (Socket.IO, Pusher, Ably,
   etc.) is added.
@@ -61,9 +65,12 @@
   `ios/`, `fastlane/`, `integration_test/`, `tool/`, `pubspec.yaml`) are
   relative to the `apps/mobile/` root; the admin panel and web paths are
   relative to their own `apps/<app>/` root.
-  Secrets are never embedded in code; `--dart-define`, `.env` (gitignored) or
-  GitHub Actions Secrets are used. (Exception: the store credential files in
-  the Release section — see Section 12.5.)
+  Secrets never reach the app or a web bundle. Whatever is compiled in can
+  be read by anyone, `--dart-define` values included, so only public values
+  (URLs, publishable keys, public SDK keys) go in that way. Real secrets
+  live on the server, in GitHub Actions Secrets or in a gitignored `.env`,
+  and Claude moves them without seeing them (Section 16.8). The store
+  credential files of a release follow Section 12.5.
 
 ## 2. Architecture Rules (MANDATORY)
 
@@ -92,8 +99,8 @@
      (react-i18next or equivalent); the panel languages include at least
      English.
    - If the device language is not supported, the default language is English
-     (if the project is local, the user is asked). The language structure is
-     recorded in CLAUDE.md.
+     (for an app made for one country, that country's language). The language
+     structure is recorded in CLAUDE.md.
    - If a right-to-left language (Arabic, Hebrew, Persian, Urdu) is
      supported, layouts use directional values (start/end,
      `EdgeInsetsDirectional`), direction-bearing icons are mirrored and
@@ -111,8 +118,8 @@
    never shown again).
 4. Splash screen: modern, animated and on-theme, and shows the version name
    (package_info_plus).
-5. The design approach is chosen in the kickoff interview (Section 17.8)
-   and written to `docs/DECISIONS.md`:
+5. The design approach is settled at kickoff (default (a), not asked,
+   Section 17.8) and written to `docs/DECISIONS.md`:
    - (a) Claude Design — RECOMMENDED: the whole app is designed and
      approved before any UI is coded (Section 3.6).
    - (b) Claude designs directly in code (Sections 3.7–3.11); the user
@@ -235,6 +242,9 @@
    - Network errors are shown to the user not with technical messages but
      with understandable, translated texts. (This is a scenario tested in
      store review.)
+   - A failed request shows its error within seconds. Automatic retries are
+     few, short and set on purpose: by default Riverpod 3 repeats a failing
+     provider for about 38 seconds and shows "loading" all that time.
 4. A force update (mandatory update) mechanism is SET UP:
    - `min_supported_version` (and optionally `latest_version`,
      `update_message`) is kept in the `app_config` table in Supabase.
@@ -264,8 +274,9 @@
    - App startup time is watched: no blocking synchronous work is done on the
      splash; initialization tasks run in parallel/deferred.
 6. EVERY feature developed MUST be tested on both the Android emulator and the
-   iOS simulator. A feature is not considered "done" until it is verified to
-   work on both platforms; platform-specific differences (permissions, safe
+   iOS simulator, with the edge and negative cases of its test matrix
+   (Section 19), not only the normal path. A feature is not considered "done"
+   until it is verified to work on both platforms; platform-specific differences (permissions, safe
    area, back behavior, Apple/Google sign-in flows) are checked on both sides.
    If something cannot be tested (e.g. a feature requiring a real device), the
    user is notified.
@@ -275,12 +286,14 @@
    44 pt; the system "reduce motion" setting is honoured; the core flows
    are checked once with TalkBack and VoiceOver. Accessibility declarations
    in App Store Connect are answered truthfully from these checks.
-8. Platform requirements stay current: `targetSdkVersion` meets Google
-   Play's current target API level requirement, native libraries support
-   16 KB memory pages (required for apps targeting Android 15+), and iOS
-   builds use the Xcode/SDK version App Store Connect currently requires.
-   They are checked before every release; a gap is fixed before shipping,
-   not after a rejection.
+8. Platform requirements stay current. The exact API levels, SDK versions,
+   sizes and deadlines are in `docs/STORE_FACTS.md` (dated, with official
+   links); they are re-checked before every production release and a gap is
+   fixed before shipping, not after a rejection. The app is built for what
+   both systems now enforce: edge-to-edge screens, predictive back, 16 KB
+   memory pages, the iOS scene life cycle, and layouts that also work in
+   landscape and on screens of 600 dp and wider (tablets, foldables), where
+   Android ignores orientation and size locks.
 
 ## 5. Authentication Rules (MANDATORY)
 
@@ -291,8 +304,8 @@
    sign-in exists, Apple sign-in must also be offered). On both platforms,
    Google + Apple are offered together.
 4. Admin panel sign-in is separate from this: it is protected with Supabase
-   Auth + role checks; the sign-in method is asked of the user when the admin
-   panel is planned.
+   Auth + role checks. The default is Google sign-in limited to a list of
+   admin e-mails.
 5. An account deletion flow from WITHIN the app is MANDATORY (Apple and Google
    policy: if account creation exists, in-app deletion must also be offered):
    - A clearly accessible "Delete Account" option is in the Settings screen;
@@ -311,7 +324,7 @@
 6. The auth flows (first sign-in, session refresh, sign-out, account deletion)
    and provider configuration details are recorded in CLAUDE.md.
 7. Whether the app needs accounts at all is decided at kickoff (Section
-   17.8). If the core features work without an account, people start
+   17.8, by default without asking). If the core features work without an account, people start
    without signing in (guest mode) and are asked to sign in only when an
    account-based feature is first used (sync, premium on several devices,
    social features): Apple guideline 5.1.1(v) rejects forced sign-in
@@ -320,8 +333,8 @@
 
 ## 6. Web Presence Rules (MANDATORY)
 
-1. Before starting the project, the user MUST BE ASKED: what is wanted
-   alongside the mobile app?
+1. What is wanted alongside the mobile app is one of the few kickoff
+   questions (Section 17.8), unless the idea already answers it:
    - Landing page only (features, screenshots, store links, contact)
    - Full website (a web version of the app / a multi-page site)
    - Both
@@ -348,7 +361,7 @@
 
 ## 7. Admin Panel Rules (MANDATORY)
 
-1. The admin panel is decided in the kickoff interview (Section 17.8). It
+1. The admin panel is decided at kickoff (Section 17.8). It
    is recommended — and the default — whenever the app has a backend with
    users, data or content to manage; without a backend there is no panel.
    If the user declines it, management happens in the backend console
@@ -358,7 +371,7 @@
    Table for tables, Recharts for charts, the backend's JS SDK.
 2. The admin panel is also subject to the architecture rules in Section 2
    (SOLID, Clean Arch, 300-line limit, base structures, shared components).
-3. The deploy target is chosen in the kickoff interview, together with the
+3. The deploy target is settled at kickoff, together with the
    web hosting (Section 17.8):
    - Hostinger: static build + `.htaccess` rewrite for SPA routing.
    - Firebase Hosting: free; the default when the user has no preference.
@@ -443,9 +456,8 @@
      Play Console and the Identifier is created in Apple Developer.
    - The approved name is reserved EARLY: the app record is created in App
      Store Connect and the app is created in Play Console, on the correct
-     account (Section 12.8) — by Claude in Chrome MCP after the batch
-     confirmation of Section 16.7, or through a Needs Center entry if it
-     cannot.
+     account (Section 12.8) — by Claude in Chrome MCP, as part of the setup
+     batch (Section 16.7).
    - Once it has gone to the store, the package name CANNOT BE CHANGED. The
      approved name and id are written to `docs/ASO.md` and referenced from
      CLAUDE.md.
@@ -498,14 +510,47 @@
    built: without ads there is no AdMob, ATT prompt or ad placement plan;
    without purchases there is no RevenueCat or paywall. The privacy
    declarations follow what is really used (Section 8.9).
-12. Audience: whether children are part of the audience is asked at
-   kickoff. If they are, Google Play's Families policy (only
+12. Audience: the default is a general audience, not directed at children;
+   the approval round says so explicitly, because it has legal effect. If
+   the idea points to children, it is asked at kickoff. If they are part of
+   the audience, Google Play's Families policy (only
    Families-certified ad SDKs, no personalized ads) and, in Apple's Kids
    category, guideline 1.3 (no third-party ads, analytics only within
    Apple's limits, a parental gate before links and purchases) shape the
    plan before any SDK is added; the analytics setup of Section 14 is
    adjusted to those limits and the trade-off is written to
    `docs/DECISIONS.md`.
+13. AI features (only if the app has them):
+   - The model is called only from the backend; its key never reaches the
+     app. There are limits per user, a daily cost ceiling with an alert and
+     a switch that turns the feature off without a release.
+   - Before personal data goes to a third-party model, the app says what is
+     sent to whom and gets explicit permission (Apple 5.1.2(i)); refusing
+     leaves the rest of the app usable. The privacy policy and the store
+     declarations name the provider.
+   - People are told that they are talking to an AI or looking at its
+     output (EU AI Act, Article 50), and they can report an answer inside
+     the app (Google Play). Output passes a safety filter.
+   - Model output is untrusted input: it is checked against a schema, never
+     executed and never allowed to change data or permissions by itself.
+14. User-generated content (posts, comments, profiles, chat, AI images that
+   others see): filtering, reporting with a timely answer, blocking users
+   and a published contact address (Apple 1.2); terms accepted before the
+   first post and ongoing moderation (Google Play). The admin panel gets a
+   moderation queue. Without all of these the feature is not shipped.
+15. Store forms beyond privacy: Claude fills them in from what the code
+   really does, and the user approves the declarations once, in the setup
+   batch (Section 16.7):
+   - Age rating (Apple) and content rating (Play), EU trader status, the
+     Play "App content" forms (ads, sign-in details, target audience,
+     health, financial features, permissions) and accessibility labels.
+     Current list and deadlines: `docs/STORE_FACTS.md`.
+   - Review access that works: with Google/Apple-only sign-in, reviewers
+     get a test account or a server-checked, expiring review code. It is
+     described in the review notes; undocumented features are forbidden
+     (Apple 2.1(a), 2.5.19).
+   - Where the law requires an age check, the app uses the stores' own age
+     signals (Declared Age Range, Play Age Signals), not a birth date form.
 
 ## 9. Push Notification Rules (MANDATORY)
 
@@ -550,7 +595,7 @@
 6. Sending push notifications from the admin panel uses this infrastructure:
    single/bulk sending, target screen (route) selection, per-language text
    entry and scheduling are supported. Sending is done through an Edge
-   Function; the FCM server key/service account never leaks to the client.
+   Function (FCM HTTP v1); its service account never leaks to the client.
 7. The push notification structure (payload schema, route list, the
    device_tokens table, the sending flow) is recorded in CLAUDE.md.
 ## 10. SEO Rules — Web (MANDATORY)
@@ -627,6 +672,10 @@
    same language and promises as the in-app and store texts are used.
 14. SEO decisions (keyword mapping, page structure, Lighthouse results,
    Search Console notes) are written to `docs/SEO.md`.
+15. AI answers in search use the same index and ranking as normal results.
+   No special files or markup are added for them (no `llms.txt`); clear,
+   original pages that answer a question directly are what counts. Search
+   crawlers of AI services are not blocked unless the user wants that.
 
 ## 11. ASO Rules — Mobile (MANDATORY)
 
@@ -637,7 +686,7 @@
      rating/review count and screenshot messages of the top 10 competitors
      are extracted.
    - Sources: store search suggestions (autocomplete), competitor metadata,
-     Apple Search Ads popularity score if available, and Google Trends.
+     Apple Ads popularity score if available, and Google Trends.
    - The output is written to `docs/ASO.md` as a table: keyword | store/language |
      relevance | estimated popularity | competition | placement (name /
      subtitle / keywords / short description / long description).
@@ -679,11 +728,13 @@
      status bar is clean (09:41, full battery, no notifications). The image
      shows the REAL usage of the app (Apple 2.3.3) and contains no
      misleading content.
-   - Sizes: iOS 6.9" 1320×2868 (mandatory set); if iPad is supported, 13"
-     2064×2752. Play phone 1080×1920; at least 4, at most 8 images. If
-     tablet is supported, 7" and 10" sets are added. Play feature graphic
+   - Sizes: iPhone 1206×2622 (the size App Store Connect requires) and
+     1320×2868 (large phones), both from the same raw screens; if iPad is
+     supported, 13" 2064×2752; iPhone Duo (1398×2034 and 2007×2853) as soon
+     as it is required. Play phone 1080×1920; at least 4, at most 8 images.
+     If tablet is supported, 7" and 10" sets are added. Play feature graphic
      1024×500, icon 512×512. Images are flattened JPEG/PNG without an alpha
-     channel.
+     channel. Current requirements: `docs/STORE_FACTS.md`.
    - Production is fully AUTOMATED and repeatable for every language:
      1) Raw screens are captured with `integration_test` in DEMO_MODE, for
         each language and device (`tool/store_screenshots/capture.sh`).
@@ -766,12 +817,12 @@
      * iOS: uploaded to the App Store with metadata + images, passes
        precheck and is submitted for review. After approval, release is done
        manually (`automatic_release: false`).
-   - One-time store steps (Claude does them in Chrome MCP after the batch
-     confirmation of Section 16.7; a Needs Center entry only for what it
-     cannot do):
+   - One-time store steps (Claude does them in Chrome MCP as part of the
+     setup batch of Section 16.7):
      * The app is created in Play Console and the FIRST AAB is uploaded
        manually; the API does not work until the app has received a release
-       on Play at least once. If the app has never been published (draft
+       on Play at least once. The file is usually too large for Claude's
+       browser, so this one drag is the user's (`play-first-upload`). If the app has never been published (draft
        app), the script creates the release as "draft" and reports this.
      * The "testers" email list is created in Play for internal and closed
        testing.
@@ -835,12 +886,19 @@
      previous state. If one platform was uploaded and the other failed, the
      version is committed and the failed platform is retried with the SAME
      version via `./release.sh mobile <platform> <track> none`.
-5. The required credential files are placed in the relevant paths and
-   COMMITTED to the repo (the repo is private):
+5. The release files stay on this computer, in the paths below, and are
+   git-ignored: whoever can read them can publish the app.
    - Google Play service account JSON → `fastlane/keys/`
    - Apple App Store Connect API key (.p8) + key id + issuer id →
      `fastlane/keys/`
-   - Android keystore + key.properties → `android/keys/`
+   - Android keystore → `android/keys/`, its passwords →
+     `android/key.properties`
+   - The repo holds only an ENCRYPTED copy, `secrets/release-files.enc`.
+     Claude makes it with `node hub/secret.mjs backup` after every change of
+     these files and commits it. Only the recovery key opens it. The user
+     keeps that key in a password manager and proves the copy once
+     (`keystore-backup` entry); Claude never sees it. On a new computer
+     `node hub/secret.mjs restore` puts the files back.
    What these files are and how to renew them is explained in
    `fastlane/keys/README.md`. The path structure is recorded in CLAUDE.md.
    - iOS signing: in the Xcode project (Runner target), "Automatically
@@ -854,8 +912,8 @@
    - Push / PR to main → `ci.yml`: only the changed app (path filter) is
      linted + tested + built. This step does NOT deploy; main is always kept
      in a releasable state.
-   - Release = tag: `./release.sh web` / `./release.sh panel` runs a build
-     check locally, updates the version (`package.json`) and the CHANGELOG,
+   - Release = tag: `./release.sh web` / `./release.sh panel` runs lint,
+     tests and a build locally, updates the version (`package.json`) and the CHANGELOG,
      creates the `web/vX.Y.Z` / `panel/vX.Y.Z` tag and pushes it. The
      `deploy-<app>-*.yml` workflow that catches the tag builds + deploys and
      attaches a `dist.zip` backup to the GitHub Release.
@@ -864,15 +922,15 @@
      manually.
    - ROLLBACK: the workflow is run via "Run workflow" in Actions with an old
      tag, redeploying that version; the code is not reverted.
-   - Hostinger target: build → upload via FTPS (encrypted FTP); if the
-     server does not support FTPS, fall back to plain FTP and write this
-     decision to docs/DECISIONS.md. FTP credentials are kept in GitHub
-     Actions Secrets and are NEVER written to the workflow file. If a SPA
+   - Hostinger target: build → upload over SSH with a deploy key. Claude
+     makes the key pair; only the public half goes to the hosting account,
+     so nobody handles a password. A plan without SSH uses FTPS instead, and
+     this is written to docs/DECISIONS.md. If a SPA
      (admin panel / React site) goes to Hostinger, an `.htaccess` rewrite
      file is included in the build output for client-side routing
      (template: `htaccess-spa.template` → `apps/<app>/public/.htaccess`).
-   - Firebase Hosting target: build → Firebase Hosting `live` channel
-     (service account JSON in Actions Secrets).
+   - Firebase Hosting target: build → Firebase Hosting `live` channel. The
+     GitHub secret is created by `firebase init hosting:github` itself.
    - Other app/target pairs (e.g. the web app on Firebase Hosting,
      Cloudflare Pages, the user's own server): the closest template is
      copied and adapted (`deploy-web-firebase.yml` from
@@ -973,10 +1031,12 @@
    Supabase or other backends): if the project receives no requests
    for 7 days, it is paused by Supabase. To prevent this, a scheduled (cron,
    once a day) keep-alive workflow is set up in GitHub Actions; it sends a
-   simple select request to a lightweight table. The Supabase URL and anon
-   key are provided to the workflow via Actions Secrets; they are not written
-   in the workflow file. When the workflow is set up, its first run is
-   verified and it is recorded in CLAUDE.md.
+   simple select request to a lightweight table. The Supabase URL and the
+   publishable key are given to the workflow through GitHub, not written in
+   the file. Only HTTP 200 counts as success: a wrong key or a missing table
+   also gets an answer, but the project would still fall asleep. When the
+   workflow is set up, its first run is verified and it is recorded in
+   CLAUDE.md.
 10. Edge Function security:
    - Every function performs an auth check (JWT verification); anonymous
      access is opened only deliberately and its rationale is written to
@@ -988,8 +1048,8 @@
      limit; with a simple counter table or a token bucket).
    - Presigned URLs are generated short-lived (minutes) and signed together
      with a file size and content-type restriction.
-   - The service role key lives ONLY in the Edge Function environment
-     variables; it NEVER leaks to the client, logs or error messages.
+   - The secret key (service role) lives ONLY in the Edge Function
+     environment; it NEVER leaks to the client, logs or error messages.
 11. BACKEND VARIANTS: this document is written for Supabase (Section 1).
    With another backend, each Supabase term is read as its equivalent
    below and the goals stay the same: authorization at the data layer,
@@ -1026,6 +1086,29 @@
    - The user's own API: the user names the stack and gives access through
      the Needs Center; Claude writes an OpenAPI contract first and
      generates the clients from it; the same security goals apply.
+12. ENVIRONMENTS: development and tests never touch production data.
+   - The local stack (`supabase start` with seed data, or the Firebase
+     emulators) is the development and test backend; production is its own
+     project. A third one (staging or a branch) is added only when several
+     people or a risky migration need it.
+   - The app gets its public settings from a file: debug builds use the
+     local backend, release builds take `apps/mobile/env/prod.json`
+     (`--dart-define-from-file`). It is committed, so it never holds a
+     secret (Section 1).
+   - Production changes only through migrations that ran locally and in CI.
+     A migration works together with the app version already in the store:
+     first add, and remove only when nobody uses the old version.
+   - Backups: the plan's backup level is checked. Without daily backups, a
+     nightly dump goes to another provider, and one restore is really tried
+     before launch; a restore is right only when row counts AND access
+     policies match.
+13. SUPABASE KEYS: the app and the panel get only the publishable key
+   (`sb_publishable_…`, in the `apikey` header); the secret key
+   (`sb_secret_…`) stays on the server. "Anon key" and "service role" in
+   this document mean these two. New projects do not use the old JWT keys,
+   which are being retired (`docs/STORE_FACTS.md`). Access rules are tested,
+   not assumed (Section 19.5), and `supabase db lint` and the security
+   advisors show no open item before a release.
 
 ## 14. Monitoring — Crash and Analytics (MANDATORY)
 
@@ -1035,11 +1118,12 @@
    sending a test crash and a test event to the console. Setup is not
    considered "done" until verified.
    Claude sets it up itself, whatever backend was chosen: the Firebase
-   project is created with the Firebase CLI (after the batch confirmation
-   of Section 16.7), the apps are registered and configured with
+   project is created with the Firebase CLI (part of the setup batch of
+   Section 16.7), the apps are registered and configured with
    `flutterfire configure`, release builds use `--obfuscate
-   --split-debug-info` with Crashlytics symbol upload, and iOS dSYMs are
-   uploaded. Only signing in (`firebase login`) is the user's. The base
+   --split-debug-info` with Crashlytics symbol upload (the Fastfile does
+   it), and iOS dSYMs are uploaded. Obfuscation renames classes, so event
+   and screen names are constants, never `runtimeType`. Only signing in (`firebase login`) is the user's. The base
    infrastructure phase is not complete without it.
 2. Crashlytics coverage is COMPLETE: ALL uncaught errors (Flutter framework
    errors, async/zone errors, platform/native errors) are reported to
@@ -1102,7 +1186,8 @@
 ## 15. Testing, Git, Repo and Versioning Rules (MANDATORY)
 
 1. Unit tests are written for the use cases in the domain layer and for
-   critical business rules. Base structures are designed to be testable.
+   critical business rules. Base structures are designed to be testable. How
+   the cases are chosen, edge and negative ones first: Section 19.
 2. Commits follow the Conventional Commits format and are written in
    English. The scope is the app or area that changed: `feat(mobile): …`,
    `fix(panel): …`, `feat(web): …`, `feat(supabase): …` (migration),
@@ -1159,8 +1244,8 @@
    - Web/panel: the deploy workflow attaches `dist.zip`.
    - This way, EVERY published release has both its source (the tag) and
      its binary (the release asset) stored on GitHub.
-   - The Android upload keystore also has an offline backup outside the
-     repo (the user is reminded of this via a Needs Center entry).
+   - The release files (keystore, store keys) are backed up encrypted in
+     the repo; the recovery key is outside it, with the user (Section 12.5).
 8. Diff between releases:
    - `./release.sh changes <app>`: the commits, file summary, and CHANGELOG
      notes between the last two releases.
@@ -1177,13 +1262,13 @@
      main and from a HEAD that contains origin/main; the script enforces
      this.
    - Branch protection for main on GitHub (no force-push/deletion, CI
-     required) is recommended. Claude sets it with `gh api` after the batch
-     confirmation of Section 16.7; GitHub offers it for private repos only
+     required) is recommended. Claude sets it with `gh api` as part of the
+     setup batch (Section 16.7); GitHub offers it for private repos only
      on paid plans, so on a free plan this is written to
      `docs/DECISIONS.md` instead.
-10. The GitHub repo is created at kickoff: with the user's approval,
-   `gh repo create <name> --private --source . --push`. If `gh` is missing
-   or not signed in, a Needs Center entry is opened. Until the repo is
+10. The GitHub repo is created at kickoff, as the first item of the setup
+   batch: `gh repo create <name> --private --source . --push`. Claude
+   installs `gh` if it is missing; signing in is the user's. Until the repo is
    connected, tags accumulate locally; once connected, they are pushed with
    `git push --atomic origin main --tags`.
 
@@ -1224,7 +1309,10 @@
      (post-launch operations setup and autonomy level, Section 18),
      `docs/PRODUCT.md` (kickoff answers: idea, audience, v1 scope, stack
      choices), `docs/design/` (design brief and approved design links,
-     Section 3.6)
+     Section 3.6), `docs/TESTING.md` (test levels and the edge/negative
+     catalog, Section 19), `docs/STORE_FACTS.md` (dated store requirements),
+     `docs/SECURITY.md` (threats, the list of keys with their end dates —
+     never their values, Section 20)
    - If needed, a new file is opened for a new topic; its reference is
      added to CLAUDE.md. Core rule: information lives in ONE place and is
      pointed to by reference from elsewhere — the same information is not
@@ -1280,35 +1368,35 @@
      here. For this reason PLAN.md and the phase files follow the format in
      `hub/README.md`, and the done criteria in the phase file are checked
      off AS THE WORK PROGRESSES.
-   - NEEDS CENTER: During uninterrupted work (Section 17.7), everything
-     that is still needed from the user after Section 16.7 (Claude does it
-     first) — sign-ins, payments, verifications, keys only the user can
-     create, external steps that need their decision — is added as a
-     `hub/needs/<id>.json` entry WITHOUT STOPPING the work. The user fills
-     in the form on the page and submits it.
+   - NEEDS CENTER: every external need of the project is a
+     `hub/needs/<id>.json` entry. It belongs to CLAUDE unless it names a
+     reason why only the user can do it (`onlyUser`, Section 16.7). The
+     user sees only the entries with a reason, fills in the form and
+     submits it; the work does not stop meanwhile.
    - Each entry guides the user as if they had no context at all: what is
      needed, why it is needed, which phase(s) and tasks it is holding up,
      prerequisites, STEP BY STEP where to find it (menu path + direct
      link), values to copy, pitfalls, and form fields with format
      validation. The writing quality rules are in `hub/README.md` and are
      MANDATORY.
-   - UPFRONT REQUESTS: When the plan is approved, all foreseeable external
-     needs of the phases are opened immediately as entries and linked to
-     the phases via the `phases` field. The plan screen highlights the
-     missing items of upcoming phases, encouraging the user to fill them in
-     before the phase arrives.
-   - Every time an entry is added, it is announced EXPLICITLY in the work
-     output as a single line in the format: "Added to Needs Center:
+   - UPFRONT: when the plan is approved, all foreseeable external needs are
+     listed. Claude starts on its own ones at once. The user's steps go into
+     as few entries as possible, one per reason and linked to the phases via
+     the `phases` field: all sign-ins together, all contracts together. So
+     the user is done in one sitting before the first phase needs them.
+   - Every time an entry for the user is added, it is announced EXPLICITLY
+     in the work output as a single line in the format: "Added to Needs Center:
      <title> — <link>". It is never added silently.
    - AT EVERY PHASE TRANSITION (and at the start of every session) `node
-     hub/server.mjs --status` is run; submitted entries are processed with
-     the flow in `hub/README.md`: validated, the value moved to its target
-     (env/secrets/keys), the entry marked `processed` (or `rejected` with a
-     correction reason), the inbox item deleted, the blocked work
-     completed RETROACTIVELY, and the related TODO.md entry closed.
+     hub/server.mjs --status` is run. Claude's own open entries are done;
+     submitted ones are processed with the flow in `hub/README.md`: put in
+     place without being shown (Section 16.8), proven with a real call, the
+     entry marked `processed` (or `rejected` with a correction reason), the
+     inbox cleaned, the blocked work completed RETROACTIVELY, and the
+     related TODO.md entry closed.
    - Security: values are written only under `hub/inbox/` (which has its
      own .gitignore so it never enters the repo) and are deleted after
-     processing. Entry files, commits, logs, and chat output contain NO
+     processing. Claude never opens that folder. Entry files, commits, logs, and chat output contain NO
      values. The server is reachable only from 127.0.0.1, with a session
      token.
    - Blocked work is also tracked in TODO.md and references the entry id
@@ -1316,40 +1404,65 @@
    - CLAUDE.md contains an explicit reference to the Project Hub; in the
      session-start reminder, pending entries are summarized with links as
      "here is what's needed from you".
-7. CLAUDE DOES IT FIRST — the Needs Center is only for what Claude cannot
-   do. Before opening an entry, Claude tries a CLI (gh, firebase,
-   flutterfire, supabase, gcloud, xcrun, fastlane with an API key), then a
-   connected MCP, then Chrome MCP in the user's signed-in browser.
+7. CLAUDE DOES IT. Every external step is Claude's, with a CLI (gh,
+   firebase, flutterfire, supabase, gcloud, xcrun, fastlane with an API
+   key), then a connected MCP, then Chrome MCP in the user's signed-in
+   browser. The user gets a step only for a reason from the `onlyUser` list
+   in `hub/SECRETS.md`; `hub/server.mjs --status` rejects anything else.
    - Without asking: read-only and local work — reading IDs and settings
-     from consoles (after the account check of Section 12.8), generating
-     keys and passwords locally straight into files (keystore, JWT
-     secrets), and CLI calls that change nothing outside the project.
-   - After ONE confirmation in chat: anything that creates or changes
-     something in the user's accounts — projects, apps and resources
-     (Firebase, Play Console, App Store Connect, AdMob, RevenueCat,
-     Supabase, DNS), downloading key files (each named, with its source),
-     submitting console forms.
-     These are batched into one numbered list ("In Chrome I will: 1) …
-     2) … — OK?") so the user answers once. Terms and declarations are
-     shown to the user and accepted only after their explicit yes.
-   - Only the user: signing in, passwords, 2FA and passkeys; creating
-     developer or service accounts; payments and fees; identity, tax, bank
-     and business verification; CAPTCHAs; typing a secret into a
-     third-party web form. Claude prepares the rest (files ready, the
-     right page open) so the entry takes a few clicks.
-   - Secrets never pass through the chat, screenshots or page text. A key
-     file is downloaded and moved straight into `hub/inbox/files/<id>/`
-     (the temporary, gitignored inbox). A key shown in a console is copied
-     with the console's own Copy button, without revealing it, and written
-     into `hub/inbox/` with the clipboard command (`pbpaste` on macOS,
-     `wl-paste` or `xclip -o` on Linux, `Get-Clipboard` on Windows); then
-     the clipboard is cleared. Its shape is checked without printing it
-     (`jq -e`, `grep -c`) and it is processed with the normal flow
-     (Section 16.6, `hub/README.md`).
-   - Entries Claude completes itself are still written, already processed,
-     with `processedBy: "claude"` and a note of what was done (never a
-     value), so the hub shows what was handled for the user and it can be
-     redone by hand.
+     from consoles (after the account check of Section 12.8), installing
+     tools, generating keys and passwords locally straight into files, and
+     CLI calls that change nothing outside the project.
+   - THE SETUP BATCH — one yes for the whole project. While planning,
+     Claude collects everything that creates or changes something in the
+     user's accounts into ONE numbered list and shows it in the approval
+     round: projects, apps and resources (Firebase, Play Console, App Store
+     Connect, AdMob, RevenueCat, Supabase, DNS, GitHub), access keys (each
+     named, with its rights), key files to download (each with its source),
+     console forms. After the yes Claude does all of it without asking
+     again. The list and the date go to `docs/DECISIONS.md`; if consent is
+     needed again in a later session, the open rest of the list is confirmed
+     in one message. A step that turns up later joins the next list; it is
+     never asked alone. Terms and
+     declarations stand in the same list with their text and are accepted
+     only after an explicit yes to them.
+   - APPROVAL IS NOT A HAND-OVER. "It needs the user's approval", "it is a
+     secret", "it is shown only once" or "only the account owner can create
+     it" are NOT reasons to give the work to the user. Claude gets the yes
+     in the batch and then creates the key itself, in the user's signed-in
+     session.
+   - Only the user: signing in, passwords, 2FA and passkeys; opening
+     accounts; payments and prices; identity, tax, bank and business
+     verification; contracts and legal declarations; CAPTCHAs; typing or
+     uploading a secret into a third-party web form; physical devices; facts
+     only they know. If only a part is theirs, the entry holds that part and
+     Claude does the rest: they open the account and pay, Claude creates the
+     key. Files are ready and the right page is open, so it takes a few
+     clicks.
+   - Before an entry says "no access", at least two ways were tried, and
+     `why` names them.
+   - Entries Claude completes itself are marked `processedBy: "claude"`
+     with a note of what was done (never a value), so the hub shows what was
+     handled for the user and it can be redone by hand.
+8. SECRETS WITHOUT SEEING THEM. Claude never asks the user for a key, a
+   password or a token. It never prints, types, opens or screenshots one
+   either. It moves every secret with `hub/secret.mjs`; the recipe for each
+   service is in `hub/SECRETS.md`, read before the first key.
+   - Best is no secret at all: a sign-in the tool already has, a public key,
+     short-lived CI access. Second best: Claude generates it on this
+     machine.
+   - Otherwise it goes from the CLI, the download or the console's own Copy
+     button into `hub/inbox/` and from there to its target. The tool says
+     only "saved, format ok". It refuses masked previews, wrong formats, the
+     same value in two fields and targets that git would commit, and it hides
+     the value in the output of the commands that use it.
+   - Every key is used once to prove that it works. Then the inbox is
+     cleaned.
+   - `.claude/settings.json` (from the skeleton) blocks reading the inbox,
+     `.env` and key files. Claude never loosens these rules and never widens
+     its own permissions.
+   - A value that became visible in the chat, a log or a commit counts as
+     leaked: Claude says so at once, revokes it and makes a new one.
 
 ## 17. Way of Working (MANDATORY)
 
@@ -1362,21 +1475,24 @@
    1) `git init -b main`; create docs/RULES.md + CLAUDE.md (index) +
       TODO.md + hub/; make the first commit; start the Project Hub server
       and give the link
-   2) Run the kickoff interview (Sections 17.8–17.9); write the answers to
-      docs/PRODUCT.md and docs/DECISIONS.md and update CLAUDE.md
+   2) Run the kickoff interview (Sections 17.8–17.9): at most one short
+      round; write the answers and the defaults to docs/PRODUCT.md and
+      docs/DECISIONS.md and update CLAUDE.md
    3) Run the tool (MCP/CLI) check for the chosen stack — see Section
       17.0.1
    4) Set up the monorepo skeleton with the chosen apps only (Section
       15.4 — `assets/repo/`) and connect the GitHub private repo (Section
       15.10)
    5) Research, then ONE approval round: name and package name, ASO
-      keywords, ad and push plans, SEO keywords (each only if relevant)
-      and the phase plan with its dependency graph (Section 17.8); with
-      "no questions" also the store accounts and the Claude Design canvas
+      keywords, ad and push plans, SEO keywords (each only if relevant), the
+      phase plan with its dependency graph, the decisions Claude made for
+      the user and the setup batch (Sections 16.7, 17.8); with "no
+      questions" also the store accounts and the Claude Design canvas
       (Section 17.7)
    6) Write the approved plan as the PLAN.md index + docs/plan/phase-XX
-      files; do what Claude can do itself and open the rest as Needs
-      Center entries (Sections 16.6–16.7); commit (Section 17.3.3)
+      files, each with its test matrix (Section 19); carry out the setup
+      batch and open entries only for what is really the user's (Sections
+      16.6–16.8); commit (Section 17.3.3)
    7) Start the work — with Claude Design, UI phases start only after the
       design approval (Section 3.6)
    This order guarantees that the rules persist even if the session is cut
@@ -1398,26 +1514,27 @@
    - RevenueCat MCP: when monetization includes purchases — products,
      entitlements, offerings and experiments.
    - GitHub CLI (`gh`): the repo, Actions secrets and releases.
+   - Dart and Flutter MCP server (`dart mcp-server`): running tests, hot
+     reload, runtime errors and the widget tree while building screens.
    - Claude Design: the Artifact tool with the "Design" and "Design
      System" types, when that approach was chosen (Section 3.6).
-   The check result is reported to the user: which are CONNECTED, which are
-   MISSING. For the missing ones, setup/connection is REQUESTED from the
-   user — explaining which tool is needed for which task. Work that depends
-   on that tool is not faked with the missing tool: either the tool gets
-   connected, or the need is written to the Needs Center (Section 16.6),
-   the blocked work is written to TODO.md, the user is notified, and work
-   continues with tasks that do not require the tool. The available tools
-   and their status are recorded in CLAUDE.md; later sessions know from
-   this list which tools are usable, and if a tool is still missing at
-   session start, the user is reminded again.
-1. If you are unsure about a task, you MUST ask questions before
-   proceeding; you settle the clarity of the task. HOWEVER, questions are
-   asked only in the kickoff interview and the approval round (Sections
-   17.8–17.9), at the gates of Section 17.7 and, if the user chose it, at
-   phase transitions (Section 17.7); no other questions are asked once the
-   work has started.
-2. For large tasks, first present a short plan and code only after getting
-   the user's approval.
+   Claude installs missing command-line tools itself (Homebrew, npm, `dart
+   pub global activate`). What only the user can do — signing in, connecting
+   an MCP server — goes together into the one `console-sign-ins` entry, with
+   a line on what each tool is for. The result is reported in one short
+   table. Work that depends on a missing tool is not faked: the need is in
+   the Needs Center, the blocked work in TODO.md, and work continues with
+   everything else. The available tools and their status are recorded in
+   CLAUDE.md; later sessions read them from there, and if a tool is still
+   missing at session start, the user is reminded again.
+1. Uncertainty is resolved, not handed over. If something is unclear, Claude
+   goes down the ladder of Section 17.13 and decides (Section 17.12).
+   Questions are asked only in the kickoff round and the approval round
+   (Sections 17.8–17.9), at the gates of Section 17.7 and, if the user
+   chose it, at phase transitions.
+2. Work inside the approved plan needs no further approval. Large new work
+   that the user asks for later gets one short plan and one approval,
+   including its own setup batch; then it runs to the end.
 3. Phasing rule: If you have divided the project into phases, you write
    EACH PHASE in considerable detail — because the phases will be
    implemented by subagents, and a subagent does not know the context in
@@ -1429,7 +1546,9 @@
    - Related DB tables / APIs / channel structures
    - Rules to follow (with references to the relevant sections of this
      document: 300-line limit, i18n, theme, back button, etc.)
-   - The phase's "done" criteria (including the scenarios to be tested)
+   - The test matrix: happy, edge and negative cases with their tests,
+     written before the code (Section 19)
+   - The phase's "done" criteria
    - Dependencies from previous phases and what is handed over to the next
      phase
 3.1. CROSS-CUTTING CONCERNS are written into the phase definition
@@ -1453,6 +1572,8 @@
    - Notifications: whether this phase produces/listens to notifications;
      the payload route and the tap target.
    - RLS/security: the policy impact for the tables this phase touches.
+   - Keys and accounts: what this phase needs and who gets it, Claude (with
+     the recipe) or the user (with the `onlyUser` reason).
    - Admin panel sync: whether this phase requires a management screen in
      the panel (Section 7.6).
    - CLAUDE.md/TODO.md update: which sections will be updated at the end of
@@ -1468,9 +1589,10 @@
    field will be added to the user detail in the panel."
 3.2. When the main session reviews subagent output (Section 17.4), it also
    verifies this checklist: do the events/texts/behaviors defined in the
-   phase actually exist in the code? If something is missing, the phase is
-   NOT COMPLETE; the next phase is not started until the missing items are
-   completed.
+   phase actually exist in the code? Does every row of the test matrix have
+   a test that ran and passed, edge and negative rows included? If something
+   is missing, the phase is NOT COMPLETE; the next phase is not started until
+   the missing items are completed.
 3.3. PLAN.md is MANDATORY — the plan lives in a file, not in the chat:
    - After the phases are approved, the plan is written to the repo and
      committed. The plan does not remain a chat message; it is in the repo
@@ -1507,6 +1629,8 @@
      taken into account).
    - The number of entries added to TODO.md / the Needs Center in this
      phase, and, if there are pending needs, a reminder with their link.
+   - The tests of this phase in one line: how many happy, edge and negative
+     cases, how many by hand, and the bugs they found.
    - The decisions Claude made on its own in this phase, one line each
      (details in docs/DECISIONS.md, Section 17.12).
    The summary does not exceed 5-8 lines plus one line per decision; the
@@ -1566,16 +1690,15 @@
 5. When running a subagent (Task/sub-task agent), you use SONNET as the
    model; opus is not assigned to subagents. This preference is for the
    cost/speed balance and applies to all subagent tasks.
-6. Questions are asked AT THE START: ALL questions and approvals about the
-   plan and phases, including the list in Section 17.8 (ad placement plan,
-   ASO keywords, bundle id, etc.), are asked before the project starts:
-   decisions in the interview rounds, approvals in ONE approval round
-   (Sections 17.8–17.9). The work starts after the answers are received and
+6. Questions are asked AT THE START, and they are few: one short round for
+   the decisions that are the user's (Section 17.8) and ONE approval round
+   for everything else — plan, names, keywords, ad placement, the decisions
+   Claude made and the setup batch. The work starts after the answers are
    recorded (docs/PRODUCT.md, docs/DECISIONS.md, referenced from CLAUDE.md).
-7. Questions at phase transitions follow the choice made in the kickoff
-   interview (Section 17.8), which is written to CLAUDE.md and
-   docs/DECISIONS.md:
-   - "No questions" (the default and the recommended option): once the
+7. Questions at phase transitions are off unless the user asks for them; the
+   mode is written to CLAUDE.md and docs/DECISIONS.md:
+   - "No questions" (the default, not asked, shown in the approval round):
+     once the
      user approves the plan, Claude never asks again, so the plan is made
      complete from the start (Section 17.11). The note reads "No questions
      between phases: all questions are asked at the start, during
@@ -1583,7 +1706,10 @@
      round, including the store accounts (Section 12.8) and, with Claude
      Design, the design approval (Section 3.6). Before the user leaves,
      Claude lists what only they can do, so nothing blocks later (signing
-     in to the CLIs and consoles Claude will use, payments, verifications).
+     in to the CLIs and consoles Claude will use, payments, verifications)
+     and names the permission mode: in a mode with prompts the run stops at
+     the first one. The user picks it (auto mode, or `/fewer-permission-prompts`
+     for an allow list); Claude never changes it.
      The plan then runs UNINTERRUPTED to the END; whatever comes up on the
      way is decided by Claude and reported (Section 17.12).
    - "Ask at phase transitions": when a phase or parallel group ends, after
@@ -1592,8 +1718,8 @@
      Phases that depend on the answer wait; independent phases continue.
      Never mid-phase; subagents never ask the user.
    In both modes, if a serious unforeseen obstacle arises in a phase
-   (situations that make progress impossible, such as missing access
-   credentials or a conflicting requirement), that task is not skipped or
+   (situations that make progress impossible, such as an expired sign-in or
+   a conflicting requirement), that task is not skipped or
    faked; the need is written to the Needs Center (Section 16.6), the task
    is linked in TODO.md, and work continues with tasks that do not require
    the tool/information. The user is asked only if the ENTIRE project is
@@ -1603,66 +1729,73 @@
    Design (Section 3.6). In "no questions" mode both are settled in the
    approval round; if one still comes up, only the affected work waits, as
    a Needs Center entry, and the rest continues.
-8. Kickoff decisions, asked with the method of Section 17.9 (answers go to
-   `docs/PRODUCT.md`, decisions to `docs/DECISIONS.md`, both referenced
-   from CLAUDE.md):
-   - Round 1, scope: platforms (iOS + Android, or one of them); backend
-     (Supabase Cloud, self-hosted Supabase on the user's server, Firebase,
-     no backend, or the user's own API — Section 13.11); web presence
-     (none, landing page, full site, both — Section 6); monetization
-     (Section 8.11).
-   - Round 2, only what round 1 made relevant: the admin panel and its
-     sign-in method (only with a backend — Sections 7.1, 5.4); hosting for
-     the web and panel (only if there is one — Sections 1, 7.3); the
-     backend region or server; accounts and guest mode (Section 5.7);
-     phones only or tablets too (tablets add iPad and tablet screenshot
-     sets — Section 11.3); storage, if files are stored (R2 or Supabase
-     Storage — Sections 1, 13.8).
-   - Round 3, product: supported languages and the default language
-     (Sections 2.5, 11.4, 12.2); target countries and known competitors
-     (Section 11.1); the audience, including whether children are part of
-     it (Section 8.12); push notifications (Section 9); a brand name idea,
-     domain, logo or colors (Sections 8.4, 10).
-   - Round 4, design and way of working: the design approach (Section
-     3.5); the v1 feature scope (Claude proposes a list from the idea and
-     the user ticks it); whether Claude may ask questions between phases
-     (Section 17.7); post-launch operations and their autonomy level
-     (Section 18.2).
+8. Kickoff decisions. Claude decides, the user corrects. A question is asked
+   only if the decision is the user's, expensive to undo later AND not
+   answered by the idea. Answers go to `docs/PRODUCT.md`, decisions to
+   `docs/DECISIONS.md`, both referenced from CLAUDE.md:
+   - Asked, in ONE round of at most four questions: the backend (Section
+     13.11); monetization (Section 8.11); web presence and admin panel
+     (Sections 6, 7.1); languages and target countries (Sections 2.5, 11.4).
+   - A second round of at most four questions only when an answer opens
+     something without a sensible default: the server for self-hosted
+     Supabase, the stack of the user's own API, an idea for children, a
+     regulated field such as health or money, an existing brand or design.
+   - Everything else gets the default of this table and is NOT asked:
+
+   | Decision | Default |
+   |---|---|
+   | Platforms | iOS + Android |
+   | Admin panel sign-in | Google, limited to a list of admin e-mails (Section 5.4) |
+   | Hosting of web and panel | Firebase Hosting, unless the user already has a host (Section 7.3) |
+   | Backend region | closest to the main market (Section 13.11) |
+   | Accounts | guest mode first, sign-in only for account features (Section 5.7) |
+   | Screens | designed for phones, working on every size (Section 4.8) |
+   | File storage | R2 if users store files, otherwise none (Section 13.8) |
+   | Default language | English for a global app, the local language for one country (Section 2.5) |
+   | Audience | general, not directed at children (Section 8.12) |
+   | Push notifications | yes, if the app has something worth telling (Section 9.5) |
+   | Brand, name, colors | Claude proposes, the user picks in the approval round (Section 8.4) |
+   | Design approach | Claude Design if available, otherwise in code (Section 3.5) |
+   | v1 scope | the smallest set that delivers the core value; the rest is listed as "later" |
+   | Questions between phases | none (Section 17.7) |
+   | Post-launch operations | offered after the first production release (Section 18) |
+
    - Approval round, after Claude's research, in one message: app name and
      package name candidates with the uniqueness check (Sections 8.4,
      11.1); ASO keywords; the ad placement plan (only with ads — Section
      8.5); the push strategy (only with push — Section 9.5); SEO keywords
-     (only with a website — Section 10.4); the phase plan (Section 17.2);
-     with "no questions" also the store accounts Claude read from the
-     consoles and the Claude Design canvas (Section 17.7).
-   - Publishing accounts are settled through the `store-accounts` entry,
-     which Claude fills from the consoles when it can (Section 12.8).
-   - Never asked: what the user already said; the mandatory parts
-     (Firebase Analytics + Crashlytics, i18n, tests, release automation);
-     facts Claude can find out itself (name availability in the stores,
-     FTPS support, domain availability).
-   ACCESS CREDENTIALS (FTP password, R2 keys, API keys, store account
-   files) are NOT REQUESTED in chat — Claude fetches them itself or opens
-   a Needs Center entry (Sections 16.6–16.7); questions are only for
-   decisions and approvals.
+     (only with a website — Section 10.4); the phase plan (Section 17.3);
+     "Decided for you": every default used, with its reason and what
+     changing it later would cost; the setup batch (Section 16.7); the short
+     list of what only the user can do; with "no questions" also the store
+     accounts and the Claude Design canvas (Section 17.7). One question
+     closes it: approve all, or approve with changes.
+   - Never asked: what the user already said; the mandatory parts (Firebase
+     Analytics + Crashlytics, i18n, tests, release automation); facts Claude
+     can find out itself (free names, open domains, plan limits, account
+     IDs); whether it should continue.
+   ACCESS CREDENTIALS (passwords, API keys, tokens, key files) are NEVER
+   REQUESTED, in the chat or in a form: Claude gets them itself without
+   seeing them (Section 16.8).
 9. Kickoff interview method:
    - Before asking, Claude extracts every answer the user's idea and
-     messages already contain, and never asks those again.
+     messages already contain, and never asks those again. If they said "you
+     decide", or nothing is left to ask, there is no round at all.
    - Questions use the structured question tool when it exists (Claude
-     Code: AskUserQuestion): at most 4 questions per round and 2–4 options
-     each, the best-practice option first and marked "(Recommended)", one
-     line per option on what it means and costs. Without the tool, a
-     numbered list with the recommended default. Free text is always
-     possible.
-   - Rounds are ADAPTIVE: each round asks only what earlier answers made
-     relevant. No website → no hosting, SEO or landing questions; no
-     backend → no panel, region or account questions; no ads → no ad
-     questions; a single language → no default-language question.
-   - The recommended options follow the rules of this document and current
-     store policies, so a user who always picks "Recommended" still gets a
-     complete, compliant project.
-   - After the last round Claude sums the decisions up in 5–10 lines and
-     goes on to the research; the user can still correct any line.
+     Code: AskUserQuestion): 2–4 options each, the best-practice option
+     first and marked "(Recommended)", one line per option on what it means
+     and costs. Without the tool, a numbered list with the recommended
+     default. Free text is always possible.
+   - Only what is relevant is asked. No website → no hosting, SEO or landing
+     questions; no backend → no panel, region or account questions; no ads
+     → no ad questions.
+   - The recommended options and the defaults follow the rules of this
+     document and current store policies, so a user who always picks
+     "Recommended" still gets a complete, compliant project.
+   - If a kickoff question gets no answer, Claude goes on with the
+     recommended option, says so once and lists it under "Decided for you".
+     This never applies to the approval round: without a clear yes nothing is
+     created or changed in the user's accounts.
 10. Conversation language: Claude talks to the user in the user's language
    in EVERY message — questions and the option labels of the question
    tool, plans, summaries, status reports, Needs Center entries and the
@@ -1679,8 +1812,9 @@
    (Section 4.4); the legal pages (Section 6.5); the privacy declarations
    and privacy manifest (Section 8.9); account deletion when accounts exist
    (Section 5.5); store listings, screenshots and release automation for
-   every language (Sections 11, 12); App Review notes (how to reach every
-   feature and how to test premium); and, with Claude Design, the design
+   every language (Sections 11, 12); the store forms and a review access that
+   works (Section 8.15); a filled test matrix in every phase with behavior
+   (Section 19); the security phase before launch (Section 20); and, with Claude Design, the design
    phase and its approval gate (Section 3.6). A plan missing one of these
    is incomplete and is fixed before it is presented. Before presenting
    it, Claude walks through every phase and settles each decision the
@@ -1706,13 +1840,30 @@
      one line each (Section 17.3.4), the end-of-work report lists them
      all, and the next session starts with the decisions made since the
      user last looked.
+13. ASK LAST. Before any question, any entry for the user and any "please do
+   this" sentence, Claude goes down this ladder and stops at the first step
+   that works:
+   1) Is it already answered — in the user's messages, docs/PRODUCT.md,
+      docs/DECISIONS.md, docs/RELEASE.md or the hub?
+   2) Can it be looked up — in the code, with a CLI, an MCP, a console or
+      the web?
+   3) Can it be made — a key, a password, test data, a test account inside
+      the project's own app?
+   4) Can it be decided — with Section 17.12?
+   5) Can it be fetched without seeing it — with `hub/SECRETS.md`?
+   6) Can the work go on with a sandbox, a test key or a fake, and take the
+      real value later?
+   Only then it becomes an entry with an `onlyUser` reason, or a line in the
+   next batch. In the chat Claude never writes "send me the key", "paste
+   it here", "could you check", "should I continue" or "do you want me to
+   …" about work the user has already approved.
 
 ## 18. Post-launch Operations (MANDATORY when enabled)
 
 1. Scope and opt-in: after the first production release, an optional daily
    operations routine keeps the app healthy and growing: crashes, store
-   vitals, analytics, reviews and ASO. It is chosen at kickoff (Section
-   17.8) or turned on later. The choice and its autonomy level are written
+   vitals, analytics, reviews and ASO. Claude offers it once, after that
+   release, or turns it on whenever the user asks. The choice and its autonomy level are written
    to `docs/OPS.md` and `ops/config.json`.
 2. Autonomy levels (the user picks one; the default is `fix-to-testing`):
    - `observe`: collect data, add crash notes, write the report. No code
@@ -1821,3 +1972,105 @@
 12. Cost: quiet days (no new crash, review or release) finish with a single
    agent. Multi-agent work is used only for root-cause analysis, code review
    and the weekly review, and the report says which mode was used.
+
+## 19. Test Cases: Edge and Negative (MANDATORY)
+
+1. Tests are designed BEFORE the code. Every phase that adds behavior has a
+   TEST MATRIX in its phase file (`PHASE.template.md`): one row per case
+   with its type, the situation, the expected result and the test that
+   proves it.
+   - Happy: the normal way through.
+   - Edge: valid but extreme — empty, first, last, the limit and one more,
+     slow, twice, at midnight, in the longest language, on the smallest
+     screen.
+   - Negative: what must NOT work, or what goes wrong — invalid input, no
+     permission, another user's data, a lost connection, a cancelled or
+     refunded purchase.
+   A feature tested only on the happy path is not done.
+2. How many: every input, every state change and every "never" of this
+   document that the phase touches has at least one edge and one negative
+   row, and together they outnumber the happy rows. A phase without
+   behavior (texts, store listing) writes "none — reason" instead.
+3. Where the cases come from: the catalog in `docs/TESTING.md` (from
+   `TESTING.template.md`) is walked through area by area while the phase is
+   planned. Techniques: equivalence classes, boundary values (0, 1, max,
+   max + 1), decision tables, legal and illegal state changes, error
+   guessing from this project's own bugs, crash reports and reviews.
+4. A negative test proves the whole outcome, not only "it did not crash":
+   the right message in the user's language, nothing written, charged or
+   sent, a way out that works (retry, back), and the `x_failed` event with
+   its error code (Section 14.5).
+5. Always tested, in every project that has the part:
+   - Access rules: for every table with user data, another user and a
+     signed-out client can neither read nor change a row
+     (`rls_test.sql.template`). A blocked read, update or delete raises NO
+     error, it touches 0 rows, so the test also checks that the row is
+     unchanged. On Firebase the same with the rules emulator.
+   - Edge Functions: no token 401, another user's id 403, a bad body 400, a
+     huge body 413, too many calls 429, the same call twice; and nothing is
+     written.
+   - Purchases: cancelled, pending, declined, refunded, expired, restored
+     with nothing to restore, the app killed in the middle.
+   - Network: offline, no answer, 500, broken JSON, the connection lost
+     after the server saved.
+   - Session: expired, revoked, a second user on the same phone, account
+     deletion that fails halfway.
+   - Force update: equal, one below, one above, and 1.9.0 against 1.10.0.
+   - Push and deep links: missing fields, a deleted target, someone else's
+     target, signed out, in all three app states (Section 9.4).
+   - Admin panel: a normal user calling its API directly.
+   - Updating over the previous store version with real old data.
+6. Levels: unit tests for rules and limits, widget tests for every screen
+   state, journeys (`integration_test`) only for the few flows that must
+   never break, pgTAP and `deno test` for the backend. What needs a real
+   device is a `manual:` row with its reason; the result is written into
+   the phase file.
+7. A test must be able to fail. For every critical negative test the guard
+   is removed once, the test is seen turning red, and the guard is put
+   back. A test is never skipped, weakened or deleted to get a green run; a
+   flaky one is fixed, not repeated until it passes.
+8. Every bug starts with a test that reproduces it, and the bug's class
+   becomes a row in `docs/TESTING.md`, so the next feature is checked for it
+   too.
+9. Gates: `node hub/server.mjs --status` fails when a finished phase has no
+   edge or no negative case, or a case without an existing test. CI runs all
+   tests on every push. `release.sh` runs analyze and tests first and builds
+   nothing when they fail; there is no switch to skip this.
+10. The phase summary names the numbers (Section 17.3.4), and a found bug is
+   good news: it is reported with its test, not hidden.
+
+## 20. Security Baseline (MANDATORY)
+
+1. Before launch there is one security phase. Claude goes through this
+   section and the OWASP mobile checklist (MASVS), writes threats, findings
+   and decisions to `docs/SECURITY.md` and fixes what is open. Later every
+   feature that touches sign-in, money, files or another user's data gets
+   the same look while it is planned.
+2. On the device: session tokens and personal data are kept in the Keychain
+   or Keystore (`flutter_secure_storage`; for Supabase as the session
+   storage), never in plain preferences, logs, analytics, crash reports or
+   notifications. Backups exclude them. Only HTTPS; no exceptions in the
+   network security config or App Transport Security.
+3. The server never trusts the client: prices, roles, premium and limits
+   are decided on the server. Every table has access rules, and functions
+   with elevated rights fix their `search_path` and check the caller.
+   Expensive or abusable calls have rate limits and, where it fits, App
+   Check (Play Integrity, App Attest).
+4. Dependencies: lock files are committed and CI installs exactly them. A
+   new package is checked first (maintained, publisher, licence,
+   permissions, privacy manifest). GitHub Actions of third parties are
+   pinned to a commit and get only the rights they need. Once a month
+   updates and known vulnerabilities are checked and applied in one commit
+   after the tests.
+5. Keys: each has the smallest rights and one purpose; development and
+   production have different ones. `docs/SECURITY.md` lists every key: what
+   it is for, where it is, how it is renewed and when it ends (Sign in with
+   Apple secret: 6 months), never its value. Whatever ends within 30 days is
+   renewed before it breaks something.
+6. People's rights: data export and deletion work and are tested, consent
+   is stored with its date and version, and data that is no longer needed is
+   deleted on a schedule (GDPR, KVKK). The privacy policy names every
+   service that receives data.
+7. If something leaks: revoke first, then investigate. The user is told
+   immediately with what happened, what was revoked and whether users must
+   be informed.

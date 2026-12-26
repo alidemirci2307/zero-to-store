@@ -1,9 +1,9 @@
 # .github/workflows/supabase-keepalive.yml
 # Supabase free tier projects are paused if they receive no requests for 7 days.
 # This workflow sends a lightweight select every day to keep the project awake.
-# Required secrets (repo Settings > Secrets and variables > Actions):
-#   SUPABASE_URL      -> https://xxxx.supabase.co
-#   SUPABASE_ANON_KEY -> anon public key
+# Repository variable: SUPABASE_URL -> https://xxxx.supabase.co
+# Repository secret:   SUPABASE_PUBLISHABLE_KEY -> sb_publishable_… (a legacy anon key also works)
+# The key goes into the `apikey` header only: it is not a JWT, so it never goes into Authorization.
 name: Supabase Keep-Alive
 
 on:
@@ -11,19 +11,21 @@ on:
     - cron: "17 6 * * *" # every day at 06:17 UTC
   workflow_dispatch: {}
 
+permissions: {}
+
 jobs:
   ping:
     runs-on: ubuntu-latest
+    env:
+      URL: ${{ vars.SUPABASE_URL }}
+      KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - name: Ping Supabase
         run: |
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            "${{ secrets.SUPABASE_URL }}/rest/v1/app_config?select=id&limit=1" \
-            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}")
+          [ -n "$URL" ] && [ -n "$KEY" ] || { echo "SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY is not set"; exit 1; }
+          STATUS=$(curl -s --max-time 30 --retry 3 -o /dev/null -w "%{http_code}" \
+            "$URL/rest/v1/app_config?select=id&limit=1" -H "apikey: $KEY" || true)
           echo "HTTP $STATUS"
-          # 200 (ok) and 401/404 (project is awake but the table/RLS differs) are accepted
-          case "$STATUS" in
-            200|401|404) exit 0 ;;
-            *) echo "Supabase unreachable"; exit 1 ;;
-          esac
+          # Only 200 proves that the query reached the database. 401 is a wrong key and 404 a missing
+          # table: with either one the project would still fall asleep, so they must not look green.
+          [ "$STATUS" = "200" ] || { echo "The database was not reached: check the key, the app_config table and its anon select policy"; exit 1; }

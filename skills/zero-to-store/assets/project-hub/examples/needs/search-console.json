@@ -9,13 +9,14 @@
   "phases": [
     "07"
   ],
-  "summary": "Add the domain to Search Console, verify it with a DNS TXT record, and import it into Bing.",
+  "summary": "Claude adds the domain to Search Console, verifies it with a DNS TXT record and imports it into Bing.",
   "why": "Needed to monitor how the site is indexed in Google and Bing, submit a sitemap and see errors (RULES.md Section 10.11).",
   "blocks": [
     "Phase 07 — Landing SEO"
   ],
   "prerequisites": [
-    "Access to the domain's DNS settings (Hostinger hPanel → **Domains → DNS / Nameservers**)."
+    "**console-sign-ins** must be completed.",
+    "Access to the domain's DNS: the provider's API or MCP, or its panel in the signed-in browser."
   ],
   "steps": [
     {

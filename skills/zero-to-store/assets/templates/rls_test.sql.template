@@ -1,0 +1,53 @@
+-- supabase/tests/{{TABLE}}_rls.test.sql — who may read and change {{TABLE}}? (RULES Section 19.5)
+-- One file per table with user data. Run: supabase db start && supabase test db
+--
+-- TRAP: a SELECT, UPDATE or DELETE that a policy blocks does NOT raise an error. It touches 0 rows.
+-- So the test must also look at the row afterwards. Only a blocked INSERT raises 42501.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(9);
+
+-- Two users; B owns one row (as the table owner, so no policy applies yet)
+insert into auth.users (id) values
+  ('aaaaaaaa-0000-0000-0000-000000000001'),
+  ('bbbbbbbb-0000-0000-0000-000000000002');
+insert into public.{{TABLE}} (user_id, {{COLUMN}}) values ('bbbbbbbb-0000-0000-0000-000000000002', 'b');
+
+-- Counts what the current role can see; "permission denied" counts as nothing
+create function pg_temp.rows_seen() returns bigint language plpgsql as $$
+declare n bigint;
+begin
+  execute 'select count(*) from public.{{TABLE}}' into n;
+  return n;
+exception when insufficient_privilege then return 0;
+end $$;
+
+select ok((select relrowsecurity from pg_class where oid = 'public.{{TABLE}}'::regclass), 'row level security is on');
+
+-- Negative: user A must not reach B's row
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","role":"authenticated"}';
+select is_empty('select 1 from public.{{TABLE}}', 'A sees nothing of B');
+select is_empty('update public.{{TABLE}} set {{COLUMN}} = ''hacked'' returning 1', 'A changes nothing');
+select is_empty('delete from public.{{TABLE}} returning 1', 'A deletes nothing');
+select throws_ok(
+  'insert into public.{{TABLE}} (user_id, {{COLUMN}}) values (''bbbbbbbb-0000-0000-0000-000000000002'', ''x'')',
+  '42501', null, 'A cannot write in B''s name');
+
+-- Happy: A works with its own row
+select lives_ok(
+  'insert into public.{{TABLE}} (user_id, {{COLUMN}}) values (''aaaaaaaa-0000-0000-0000-000000000001'', ''a'')',
+  'A adds its own row');
+
+-- B's row survived A's attempts, unchanged
+set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","role":"authenticated"}';
+select results_eq('select {{COLUMN}}::text from public.{{TABLE}}', array['b'], 'B still has exactly its own row');
+
+-- Negative: signed out. No permission and no rows are both fine; data is not
+set local role anon;
+set local request.jwt.claims = '{"role":"anon"}';
+select ok(not has_table_privilege('anon', 'public.{{TABLE}}', 'insert, update, delete'), 'signed-out users cannot write');
+select is(pg_temp.rows_seen(), 0::bigint, 'signed-out users see nothing');
+
+select * from finish();
+rollback;

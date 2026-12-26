@@ -1,0 +1,58 @@
+{
+  "id": "store-agreements",
+  "title": "Contracts, bank and tax details in both stores",
+  "category": "Accounts",
+  "priority": "high",
+  "status": "pending",
+  "onlyUser": "legal",
+  "createdAt": "2026-10-13T08:57:00Z",
+  "eta": "20 min",
+  "phases": [
+    "06",
+    "09"
+  ],
+  "summary": "Accept the paid-apps contracts, enter bank and tax details, and complete the EU trader status.",
+  "why": "Until these are finished, subscriptions cannot be sold and even test purchases fail. Without a verified trader status, Apple does not distribute the app in the EU. They are contracts and identity details of the account owner.",
+  "blocks": [
+    "Phase 06 — In-app purchases",
+    "EU distribution"
+  ],
+  "steps": [
+    {
+      "title": "App Store Connect → **Business** → accept the **Paid Apps Agreement**",
+      "detail": "Then complete the bank account and the tax forms on the same page. Status must be **Active**.",
+      "url": "https://appstoreconnect.apple.com/business",
+      "urlLabel": "Business"
+    },
+    {
+      "title": "On the same page, complete the **Digital Services Act** (trader) status",
+      "detail": "If you earn money with the app, you are usually a trader. The address and phone you enter are shown on the EU product page."
+    },
+    {
+      "title": "Play Console → **Settings → Payments profile**",
+      "detail": "Create or link the profile and add the bank account.",
+      "url": "https://play.google.com/console",
+      "urlLabel": "Play Console"
+    }
+  ],
+  "warnings": [
+    "Do not act in the wrong account: the account/team name on the page must match the one in the **store-accounts** record (RULES.md Section 12.8)."
+  ],
+  "fields": [
+    {
+      "key": "apple_paid",
+      "label": "The Paid Apps Agreement is **Active**",
+      "type": "confirm"
+    },
+    {
+      "key": "apple_trader",
+      "label": "The EU trader status is complete",
+      "type": "confirm"
+    },
+    {
+      "key": "play_profile",
+      "label": "The Play payments profile is complete",
+      "type": "confirm"
+    }
+  ]
+}

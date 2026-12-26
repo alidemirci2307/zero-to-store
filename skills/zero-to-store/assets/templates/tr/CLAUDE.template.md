@@ -15,9 +15,10 @@
    (`docs/DECISIONS.md`) kullanıcıya özetle. Yalnızca çalışılacak fazın dosyasını aç.
 3. `TODO.md`'yi oku; bekleyen işleri öncelik sırasıyla hatırlat.
 4. Proje Merkezi'ni başlat (`node hub/server.mjs`, arka planda) ve
-   `node hub/server.mjs --status` çalıştır; gönderilmiş ihtiyaçları
-   `hub/README.md` akışıyla işle, bekleyenleri linkiyle "senden şunlar
-   bekleniyor" diye özetle.
+   `node hub/server.mjs --status` çalıştır. CLAUDE altında listelenenleri
+   kendin yap, gönderilmişleri `hub/README.md` akışıyla işle, her `!`
+   satırını düzelt ve yalnızca kullanıcıya ait olanları linkiyle "senden
+   şunlar bekleniyor" diye özetle.
 5. Araç durumunu (Bölüm 2) kontrol et; eksik varsa hatırlat.
 6. Ancak bundan sonra işe başla.
 
@@ -52,13 +53,15 @@ Herhangi bir iş yapmadan önce ilgili bölümünü oku. Özet hatırlatma:
 - Tüm metinler i18n (ARB); hardcode metin yok
 - Her ekran: loading/empty/error/offline + back tuşu davranışı
 - Her özellik: analytics event'leri + Crashlytics breadcrumb ile birlikte gelir
-- Her özellik: Android emulator + iOS simulator'da test edilmeden bitmez
+- Her fazın koddan önce yazılmış, edge ve negatif durumlu bir test matrisi var; bunlar Android emulator + iOS simulator'da geçmeden özellik bitmez (RULES Bölüm 19)
 - Giriş sadece Google + Apple (e-posta yok); ana işlev hesapsız çalışıyorsa misafir modu
 - Gelir modeli seçildiği gibi: AdMob reklamları premium'a gösterilmez, IAP RevenueCat, politikaya uygun paywall (RULES Bölüm 3.9)
 - Arayüz onaylanan tasarıma birebir uyar (`docs/design/DESIGN.md`)
 - Fazlar subagent (Sonnet) ile, bağımsızlar PARALEL; fazlar arası soru: {{FAZ_ARASI_SORU}} (`yok` = tüm sorular en başta, planlama sırasında sorulur — RULES Bölüm 17.7)
 - Yoldaki kararlar: Claude en iyi pratiğe göre kendisi karar verir; para, yasal ya da geri alınamaz adımlarda asla tek başına değil; her kararı `docs/DECISIONS.md`'ye yazar (RULES Bölüm 17.12)
-- Önce Claude yapar (CLI, MCP, Chrome — RULES Bölüm 16.7); yalnızca kalanı İhtiyaç Merkezi'ne (hub/needs/); sohbetten key istenmez
+- Claude yapar (CLI, MCP, Chrome — RULES Bölüm 16.7), kurulum paketine verilen tek onaydan sonra; kullanıcıya yalnızca `onlyUser` gerekçesi olan kalır
+- Anahtarlar: asla istenmez, asla görülmez; `node hub/secret.mjs` taşır (RULES Bölüm 16.8, tarifler: `hub/SECRETS.md`)
+- En son sor: bak, üret, karar ver, etrafından dolaş; ancak sonra sor (RULES Bölüm 17.13)
 - Store işlemi yalnızca docs/RELEASE.md'deki DOĞRU hesapta; çoklu hesapta önce SOR (Bölüm 12.8)
 - Store metinleri/görselleri desteklenen HER dilde; release öncesi `fastlane check_metadata`
 - Detay taşıyan bilgi docs/ altına yazılır, buraya sadece referans gelir
@@ -80,6 +83,10 @@ Herhangi bir iş yapmadan önce ilgili bölümünü oku. Özet hatırlatma:
 | SEO: kelime-sayfa eşlemesi, Lighthouse sonuçları, Search Console | `docs/SEO.md` |
 | Store görselleri üretimi (capture + render) | `tool/store_screenshots/README.md` |
 | Web CI/CD workflow'ları, secret isimleri | `docs/CICD.md` |
+| Testler: seviyeler, edge/negatif kataloğu, zor durumlar nasıl oluşturulur | `docs/TESTING.md` |
+| Tarihli store gereksinimleri ve son tarihler (production yayınından önce yeniden kontrol) | `docs/STORE_FACTS.md` |
+| Güvenlik: tehditler, bulgular, bitiş tarihli anahtar listesi (değerler yok) | `docs/SECURITY.md` |
+| Her anahtar görmeden nasıl alınır | `hub/SECRETS.md` |
 | Admin panel yapısı ve yönetilen alanlar | `docs/ADMIN_PANEL.md` |
 | Karar günlüğü (tarih — karar — gerekçe) | `docs/DECISIONS.md` |
 | Faz detayları | `docs/plan/phase-XX-*.md` |
@@ -89,5 +96,5 @@ Herhangi bir iş yapmadan önce ilgili bölümünü oku. Özet hatırlatma:
 - **`PLAN.md`** — faz indeksi, durumlar, süreler, istatistik (biten işaretlenir)
 - **`TODO.md`** — plan dışı/ertelenen işler (bitince silinir)
 - **Proje Merkezi** — `node hub/server.mjs --open` → http://127.0.0.1:{{PORT}}
-  canlı plan + İhtiyaç Merkezi (kullanıcıdan beklenen key/dosya/bilgi)
+  canlı plan + İhtiyaç Merkezi (yalnızca kullanıcının yapabilecekleri; Claude'un kendi yaptıkları)
 - **`CHANGELOG.md`** — yayınlanan sürümler

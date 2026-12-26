@@ -42,9 +42,9 @@
 
 .ops-table { overflow-x: auto; }
 .ops-table table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-.ops-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.ops-table th { text-align: start; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 6px 8px; border-bottom: 1px solid var(--border); }
 .ops-table td { padding: 8px; border-bottom: 1px solid var(--border); }
-.ops-table .n { text-align: right; font-variant-numeric: tabular-nums; }
+.ops-table .n { text-align: end; font-variant-numeric: tabular-nums; }
 .ops-table .up { color: var(--green); font-weight: 600; } .ops-table .down { color: var(--red); font-weight: 600; }
 
 .ops-reports { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 4px 18px; }

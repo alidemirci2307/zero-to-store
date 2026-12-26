@@ -1,11 +1,16 @@
 # .github/workflows/ci.yml — on pushes to main and on PRs, validates only the CHANGED apps.
 # Deploys are NOT done here: web/panel deploy via tags (deploy-*.yml), mobile releases via release.sh.
+# Third-party actions are pinned to a commit, so a hijacked tag cannot run in this repo.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read # for the list of changed files
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -18,15 +23,17 @@ jobs:
       mobile: ${{ steps.filter.outputs.mobile }}
       panel: ${{ steps.filter.outputs.panel }}
       web: ${{ steps.filter.outputs.web }}
+      supabase: ${{ steps.filter.outputs.supabase }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
           filters: |
             mobile: ['apps/mobile/**']
             panel: ['apps/panel/**', 'packages/**', 'pnpm-lock.yaml']
             web: ['apps/web/**', 'packages/**', 'pnpm-lock.yaml']
+            supabase: ['supabase/**']
 
   mobile:
     needs: changes
@@ -36,23 +43,43 @@ jobs:
       run:
         working-directory: apps/mobile
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
-          channel: stable
+          flutter-version-file: apps/mobile/.fvmrc # {"flutter": "x.y.z"}: the same version as on your machine
           cache: true
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: flutter analyze
-      - run: flutter test
+      - run: flutter test --test-randomize-ordering-seed random # finds tests that depend on each other
+
+  # Access rules and Edge Functions: the negative tests that matter most (RULES.md Section 19.5)
+  supabase:
+    needs: changes
+    if: needs.changes.outputs.supabase == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+      - run: supabase db start # applies every migration to an empty database
+      - run: supabase db lint --level error --fail-on error
+      - run: supabase test db
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+      - name: Edge Function tests
+        run: |
+          if ls supabase/functions/*/index.ts >/dev/null 2>&1; then
+            deno test --allow-env --allow-net supabase/functions/tests
+          else
+            echo "no Edge Functions"
+          fi
 
   panel:
     needs: changes
     if: needs.changes.outputs.panel == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4 # version is read from the root package.json "packageManager"
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version: root package.json "packageManager")
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: pnpm
@@ -66,12 +93,13 @@ jobs:
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter ./apps/web run --if-present lint
+      - run: pnpm --filter ./apps/web run --if-present test
       - run: pnpm --filter ./apps/web build

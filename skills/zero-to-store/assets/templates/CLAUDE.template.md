@@ -16,9 +16,10 @@
    phase being worked on.
 3. Read `TODO.md`; remind the user of pending items in priority order.
 4. Start the Project Hub (`node hub/server.mjs`, in the background) and run
-   `node hub/server.mjs --status`; process submitted needs following the
-   `hub/README.md` flow, and summarize the pending ones with their links as
-   "what I am waiting on from you".
+   `node hub/server.mjs --status`. Do the entries listed under CLAUDE
+   yourself, process submitted ones with the `hub/README.md` flow, fix every
+   `!` line, and summarize only what is the user's as "what I am waiting on
+   from you", with links.
 5. Check tool status (Section 2); remind the user of anything missing.
 6. Only then start the work.
 
@@ -53,13 +54,15 @@ Read the relevant section before doing any work. Summary reminder:
 - All text goes through i18n (ARB); no hardcoded strings
 - Every screen: loading/empty/error/offline + back button behavior
 - Every feature ships with analytics events + Crashlytics breadcrumbs
-- No feature is done until tested on an Android emulator + iOS simulator
+- Every phase has a test matrix with edge and negative cases, written before the code; no feature is done until they pass on an Android emulator + iOS simulator (RULES Section 19)
 - Sign-in is Google + Apple only (no email); guest mode when the core works without an account
 - Monetization as chosen: AdMob ads hidden for premium, IAP via RevenueCat, a policy-safe paywall (RULES Section 3.9)
 - UI follows the approved design exactly (`docs/design/DESIGN.md`)
 - Phases run via subagents (Sonnet), independent ones in PARALLEL; questions between phases: {{PHASE_QUESTIONS}} (`none` = all questions are asked at the start, during planning — RULES Section 17.7)
 - Decisions on the way: Claude decides with best practices, never alone on money, legal or irreversible steps, and logs each one in `docs/DECISIONS.md` (RULES Section 17.12)
-- Claude does it first (CLI, MCP, Chrome — RULES Section 16.7); only the rest goes to the Needs Center (hub/needs/); never ask for keys in chat
+- Claude does it (CLI, MCP, Chrome — RULES Section 16.7) after one yes for the setup batch; the user gets only what has an `onlyUser` reason
+- Keys: never ask for them, never see them; `node hub/secret.mjs` moves them (RULES Section 16.8, recipes: `hub/SECRETS.md`)
+- Ask last: look it up, make it, decide it, work around it — then ask (RULES Section 17.13)
 - Store operations only on the CORRECT account listed in docs/RELEASE.md; with multiple accounts, ASK first (Section 12.8)
 - Store texts/visuals in EVERY supported language; run `fastlane check_metadata` before release
 - Detailed information is written under docs/; only a reference goes here
@@ -81,6 +84,10 @@ Read the relevant section before doing any work. Summary reminder:
 | SEO: keyword-page mapping, Lighthouse results, Search Console | `docs/SEO.md` |
 | Store visuals production (capture + render) | `tool/store_screenshots/README.md` |
 | Web CI/CD workflows, secret names | `docs/CICD.md` |
+| Tests: levels, edge/negative catalog, how to cause hard situations | `docs/TESTING.md` |
+| Store requirements and deadlines, dated (re-check before a production release) | `docs/STORE_FACTS.md` |
+| Security: threats, findings, list of keys with end dates (no values) | `docs/SECURITY.md` |
+| How to get each key without seeing it | `hub/SECRETS.md` |
 | Admin panel structure and managed fields | `docs/ADMIN_PANEL.md` |
 | Decision log (date — decision — rationale) | `docs/DECISIONS.md` |
 | Phase details | `docs/plan/phase-XX-*.md` |
@@ -90,5 +97,5 @@ Read the relevant section before doing any work. Summary reminder:
 - **`PLAN.md`** — phase index, statuses, durations, statistics (finished items are marked)
 - **`TODO.md`** — out-of-plan/deferred work (removed when done)
 - **Project Hub** — `node hub/server.mjs --open` → http://127.0.0.1:{{PORT}}
-  live plan + Needs Center (keys/files/info expected from the user)
+  live plan + Needs Center (what only the user can do; what Claude does itself)
 - **`CHANGELOG.md`** — released versions

@@ -11,11 +11,22 @@ coverage/
 *.log
 .turbo/
 .cache/
+.fvm/
 
-# Environment and secrets (key files are deliberately committed — RULES.md Section 12.5)
+# Environment and secrets
 .env
 .env.*
 !.env.example
+
+# Release files: never in git in plain form. The encrypted copy secrets/release-files.enc is committed
+# (node hub/secret.mjs backup / restore, RULES.md Section 12.5)
+apps/mobile/fastlane/keys/*
+!apps/mobile/fastlane/keys/README.md
+apps/mobile/android/keys/*
+!apps/mobile/android/keys/README.md
+apps/mobile/android/key.properties
+apps/mobile/fastlane/testers.txt
+apps/mobile/fastlane/beta_review_info.json
 
 # iOS / Android local outputs
 apps/mobile/ios/Pods/
@@ -26,6 +37,9 @@ apps/mobile/android/local.properties
 apps/mobile/fastlane/report.xml
 apps/mobile/fastlane/Preview.html
 apps/mobile/fastlane/test_output/
+
+# Personal Claude Code settings (.claude/settings.json is shared and committed)
+.claude/settings.local.json
 
 # Editor / operating system
 .DS_Store

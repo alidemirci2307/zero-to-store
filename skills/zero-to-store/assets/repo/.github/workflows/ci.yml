@@ -35,6 +35,16 @@ jobs:
             web: ['apps/web/**', 'packages/**', 'pnpm-lock.yaml']
             supabase: ['supabase/**']
 
+  # Layers, file size, texts and colors in the code (RULES.md Section 2.6); every app, a few seconds
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - run: node scripts/check-architecture.mjs
+
   mobile:
     needs: changes
     if: needs.changes.outputs.mobile == 'true'

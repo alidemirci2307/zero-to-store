@@ -19,7 +19,8 @@ TAG="$APP/v$NEW"
 [[ -n "$(unreleased_items "$DIR/CHANGELOG.md")" ]] || die "apps/$APP/CHANGELOG.md [Unreleased] is empty — nothing to release"
 tag_exists "$TAG" && die "$TAG already exists"
 
-info "$APP $CURRENT -> $NEW: lint, test and build check"
+info "$APP $CURRENT -> $NEW: architecture, lint, test and build check"
+node "$ROOT/scripts/check-architecture.mjs" "$DIR" || die "architecture rules are broken (RULES.md Section 2) — version and tag were not created"
 node -e 'process.exit(require(process.argv[1]).scripts?.test ? 0 : 1)' "$DIR/package.json" ||
   info "WARNING: apps/$APP has no test script (RULES.md Section 19)"
 for step in lint test; do

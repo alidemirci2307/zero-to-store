@@ -96,7 +96,9 @@ if they conflict, the rules file wins. References look like "Section N.M".
 7. **Write the plan, then carry out the setup batch yourself.** Write
    `PLAN.md` (from `PLAN.template.md`) and one
    `docs/plan/phase-XX-<slug>.md` per phase (from `PHASE.template.md`). Create
-   the chosen apps with the approved name and package name; without a website,
+   the chosen apps with the approved name and package name: for mobile
+   `flutter create`, then `node <skill>/assets/app/install.mjs apps/mobile`
+   (clean-architecture base with tests, Section 2.3); without a website,
    `apps/web` is the legal-only site (Section 6.5). Write the Flutter version
    to `apps/mobile/.fvmrc` as `{"flutter": "x.y.z"}`; CI reads it. Then do
    the external setup with CLIs, MCPs and Chrome MCP. Read

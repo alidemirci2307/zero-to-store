@@ -77,9 +77,20 @@
    Bu kural hem Flutter hem React (panel) tarafı için geçerlidir.
 2. Hiçbir dosya 300 satırı geçemez. Geçmesi zorunluysa işin sonunda bana
    gerekçesiyle MUTLAKA bildirilir.
-3. Base yapılar kurulur: BaseRepository, BaseUseCase, BaseNotifier/State,
-   BaseWidget, ortak error/failure modeli, ortak network katmanı.
-   React tarafında: BaseService, ortak ApiClient, ortak hook'lar.
+3. Ortak yapı taşları küçüktür ve kalıtımla değil birleştirilerek kullanılır:
+   extend edilecek `Base…` sınıfları yoktur. Yeni bir Flutter uygulaması
+   skill'in `assets/app/` klasöründen başlar (`install.mjs`, `flutter
+   create`'ten hemen sonra bir kez): bu bölümün her kuralını gösteren,
+   testleriyle birlikte çalışan bir örnek özellik. Yeni özellikler onun
+   biçimini kopyalar; ilk gerçek özellik çalışınca örnek kaldırılır. İçeriği:
+   - `Result` (`Ok` / `Err`) ve sealed `Failure` modeli: repository'ler ve
+     use case'ler bunları döner, exception'lar data katmanında durur.
+   - Uygulamanın dışındaki her şey için arayüzler (depolama, analitik, hata
+     raporu, saat, id); testler bunların yerine sahtesini koyar.
+   - Yükleniyor, boş, hata ve içerik için `AsyncView`; tema token'ları;
+     yeniden deneme politikası; zorunlu güncellemenin sürüm karşılaştırması.
+   - React tarafında aynı biçim TypeScript ile: bir `Result` tipi, tek bir
+     `ApiClient` arayüzü, `presentation/` içinde sorgu hook'ları.
 4. UI component'leri projeye özel ortak component kütüphanesi olarak yazılır
    (AppButton, AppTextField, AppCard vb.) ve tekrar kullanılabilir olur.
    Ekranlarda ham Material/HTML widget yerine bu component'ler kullanılır.
@@ -100,6 +111,30 @@
      destekleniyorsa yerleşimler yöne duyarlı değerler kullanır
      (start/end, `EdgeInsetsDirectional`), yön belirten ikonlar aynalanır
      ve her ekran RTL'de kontrol edilir.
+6. Bağımlılıklar içe doğrudur; Flutter (`lib/`) ve React (`src/`) için aynıdır:
+   - `features/<x>/domain/`: entity'ler, repository arayüzleri, use
+     case'ler. Yalnızca düz dil: Flutter ya da React yok, dışarıyla konuşan
+     paket yok, diğer katmanlardan hiçbir şey yok.
+   - `features/<x>/data/`: domain arayüzlerini uygular; JSON'u, Supabase'i
+     ve benzerini bilir. `presentation/`'ı asla import etmez.
+   - `features/<x>/presentation/`: ekranlar ve controller'lar. Domain'i
+     kullanır, `data/`'yı asla.
+   - `features/<x>/<x>_providers.dart` (ya da `index.ts`): domain ile
+     data'yı birleştiren tek dosya. Başka bir özellik yalnızca bu dosyayı ya
+     da domain'i kullanır, içini asla.
+   - `core/`: herkesin ortak kodu, hiçbir özelliği bilmez. `app/`: başlangıç
+     ve router; özellikleri bilir, onu kimse bilmez.
+7. Bu kuralları iyi niyet değil bir script denetler:
+   `node scripts/check-architecture.mjs` yasak import'ları, 300 satırı aşan
+   dosyaları, arayüz koduna yazılmış metin ve renkleri bulur. CI ve
+   `release.sh` onu çalıştırır, bulgu varsa durur. İstisna,
+   `scripts/architecture-exceptions.json` içinde gerekçe ister, her
+   çalıştırmada yazdırılır ve kullanıcıya bildirilir. Kod geçsin diye script
+   asla gevşetilmez.
+8. SOLID uygulamada: sınıf başına tek değişme nedeni; use case başına tek
+   public metot; arayüz, uygulamanın dışına dokunulan ya da ikinci bir
+   sürümün gerçek olduğu yerde olur, her sınıf için değil; yalnızca çağrı
+   ileten use case yazılmaz. Sade kod kalıptan iyidir.
 
 ## 3. Tasarım Kuralları (KESİN)
 

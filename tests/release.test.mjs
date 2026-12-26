@@ -54,6 +54,21 @@ const untouched = async (r) => {
 };
 
 describe("release.sh", { concurrency: 6 }, () => {
+  it("negative: broken architecture stops a mobile and a panel release before anything changes", async (t) => {
+    const r = await repo(t);
+    r.edit("apps/mobile/lib/features/pay/domain/a.dart", "import 'package:flutter/material.dart';\n");
+    r.edit("apps/panel/src/features/pay/domain/a.ts", 'import "react";\n');
+    await r.git("add", "-A");
+    await r.git("commit", "-q", "-m", "bad");
+    await r.git("push", "-q", "origin", "main");
+    for (const args of [["mobile", "all", "internal"], ["panel"]]) {
+      const { code, out } = await r.release(args);
+      assert.notEqual(code, 0);
+      assert.match(out, /architecture rules are broken/);
+    }
+    await untouched(r);
+  });
+
   it("happy: tests run first, then build, bump, tag and an atomic push", async (t) => {
     const r = await repo(t);
     const { code, out } = await r.release(["mobile", "all", "internal", "minor"]);

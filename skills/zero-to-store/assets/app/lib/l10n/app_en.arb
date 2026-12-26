@@ -1,0 +1,17 @@
+{
+  "@@locale": "en",
+  "appTitle": "Notes",
+  "retry": "Try again",
+  "errorOffline": "You are offline. Check your connection and try again.",
+  "errorTimeout": "This is taking too long. Please try again.",
+  "errorServer": "Something went wrong on our side. Please try again.",
+  "errorNoAccess": "You do not have access to this.",
+  "errorNotFound": "This is no longer available.",
+  "errorUnexpected": "Something went wrong. Please try again.",
+  "notesEmpty": "Your first note starts here.",
+  "notesInputLabel": "New note",
+  "notesAdd": "Add note",
+  "notesErrorEmpty": "Write something first.",
+  "notesErrorTooLong": "Keep it under {max} characters.",
+  "@notesErrorTooLong": { "placeholders": { "max": { "type": "int" } } }
+}

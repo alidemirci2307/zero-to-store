@@ -6,6 +6,8 @@ The version in `.claude-plugin/plugin.json` is what users receive on update — 
 
 ## [Unreleased]
 ### Added
+- **Clean-architecture starter** (`assets/app`): a working Flutter sample feature with 29 happy, edge and negative tests, installed with one command after `flutter create` (Section 2.3).
+- **Architecture check** (`scripts/check-architecture.mjs` in user projects): layer borders, 300 lines per file, texts and colors in the UI code. CI and `release.sh` stop on a finding (Sections 2.6–2.8).
 - **Analytics consent** (rules Section 14.11): usage analytics is off until the person says yes in markets whose law asks for it, also in apps without ads.
 - **Keys without showing them** (rules Section 16.8, `hub/SECRETS.md`): the new `hub/secret.mjs` takes a key from a CLI, a fresh download, the console's Copy button or a local generator and puts it into an env file, a target file, a command or GitHub Secrets. It prints only facts ("saved, format ok"), masks the value in command output and refuses masked previews, wrong formats, the same value in two fields, stale clipboards and targets git would commit. Recipes for every service of the stack. The skeleton's `.claude/settings.json` blocks Claude from reading the inbox, `.env` and key files.
 - **Edge and negative tests** (rules Section 19): every phase has a test matrix written before the code, with a catalog of situations (`TESTING.template.md`, EN + TR) and a ready access-rule test for database tables (`rls_test.sql.template`). `node hub/server.mjs --status` fails when a finished phase has no edge or negative case, or a case without an existing test; the phase view shows the counts.

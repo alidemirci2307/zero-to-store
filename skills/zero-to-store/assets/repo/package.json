@@ -8,6 +8,7 @@
     "dev:web": "pnpm --filter ./apps/web dev",
     "build": "pnpm -r build",
     "lint": "pnpm -r --if-present lint",
+    "architecture": "node scripts/check-architecture.mjs",
     "test": "pnpm -r --if-present test",
     "release": "./release.sh",
     "changes": "./release.sh changes",

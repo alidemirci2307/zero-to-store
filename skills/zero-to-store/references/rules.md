@@ -80,9 +80,20 @@
    panel) side.
 2. No file may exceed 300 lines. If exceeding it is unavoidable, the user MUST
    be notified, with the reason, at the end of the task.
-3. Base structures are set up: BaseRepository, BaseUseCase, BaseNotifier/State,
-   BaseWidget, a shared error/failure model, a shared network layer.
-   On the React side: BaseService, a shared ApiClient, shared hooks.
+3. Shared building blocks are small and combined, not inherited: there are no
+   `Base…` classes to extend. A new Flutter app starts from the skill's
+   `assets/app/` (`install.mjs`, once, right after `flutter create`): a
+   working sample feature with its tests that shows every rule of this
+   section. New features copy its shape; the sample is removed when the first
+   real feature works. It contains:
+   - `Result` (`Ok` / `Err`) and a sealed `Failure` model: repositories and
+     use cases return them, exceptions stop in the data layer.
+   - Interfaces for everything outside the app (storage, analytics, error
+     reports, clock, ids), so tests can replace them.
+   - `AsyncView` for loading, empty, error and content; theme tokens; the
+     retry policy; the version comparison of the forced update.
+   - On the React side the same shape in TypeScript: a `Result` type, one
+     `ApiClient` interface, query hooks in `presentation/`.
 4. UI components are written as a project-specific shared component library
    (AppButton, AppTextField, AppCard, etc.) and are reusable.
    Screens use these components instead of raw Material/HTML widgets.
@@ -105,6 +116,29 @@
      supported, layouts use directional values (start/end,
      `EdgeInsetsDirectional`), direction-bearing icons are mirrored and
      every screen is checked in RTL.
+6. Dependencies point inward, in Flutter (`lib/`) and React (`src/`) alike:
+   - `features/<x>/domain/`: entities, repository interfaces, use cases.
+     Plain language only: no Flutter or React, no package that talks to the
+     outside, nothing from the other layers.
+   - `features/<x>/data/`: implements the domain interfaces, knows JSON,
+     Supabase and the like. Never imports `presentation/`.
+   - `features/<x>/presentation/`: screens and controllers. Uses the domain,
+     never `data/`.
+   - `features/<x>/<x>_providers.dart` (or `index.ts`): the only file that
+     joins domain and data. Another feature uses only this file or the
+     domain, never the inside.
+   - `core/`: shared by all, knows no feature. `app/`: start, router; knows
+     the features, nobody knows it.
+7. These rules are checked by a script, not by good intentions:
+   `node scripts/check-architecture.mjs` finds forbidden imports, files over
+   300 lines, texts and colors written into the UI code. CI and `release.sh`
+   run it and stop on a finding. An exception needs a reason in
+   `scripts/architecture-exceptions.json`, is printed on every run and is
+   reported to the user. The script is never weakened to make code pass.
+8. SOLID in practice: one reason to change per class; one public method per
+   use case; an interface where something outside the app is touched or a
+   second version is real, not for every class; no use case that only
+   forwards a call. Simple code beats a pattern.
 
 ## 3. Design Rules (MANDATORY)
 

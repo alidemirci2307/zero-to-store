@@ -58,7 +58,7 @@ Read the relevant section before doing any work. Summary reminder:
 - Sign-in is Google + Apple only (no email); guest mode when the core works without an account
 - Monetization as chosen: AdMob ads hidden for premium, IAP via RevenueCat, a policy-safe paywall (RULES Section 3.9)
 - UI follows the approved design exactly (`docs/design/DESIGN.md`)
-- Phases run via subagents (Sonnet), independent ones in PARALLEL; questions between phases: {{PHASE_QUESTIONS}} (`none` = all questions are asked at the start, during planning — RULES Section 17.7)
+- Phases run in PARALLEL, each as soon as its own dependencies are done (`node hub/server.mjs --status` → START NOW; RULES Section 17.4.1). The main session conducts with the user's model; subagents use the family name in `.claude/settings.json` (`CLAUDE_CODE_SUBAGENT_MODEL`), also passed as `model` (RULES Section 17.5); questions between phases: {{PHASE_QUESTIONS}} (`none` = all questions are asked at the start, during planning — RULES Section 17.7)
 - Decisions on the way: Claude decides with best practices, never alone on money, legal or irreversible steps, and logs each one in `docs/DECISIONS.md` (RULES Section 17.12)
 - Claude does it (CLI, MCP, Chrome — RULES Section 16.7) after one yes for the setup batch; the user gets only what has an `onlyUser` reason
 - Keys: never ask for them, never see them; `node hub/secret.mjs` moves them (RULES Section 16.8, recipes: `hub/SECRETS.md`)

@@ -9,12 +9,16 @@
 
 ## Dependency Graph
 ```
-P01 (core) ─┬─> P02 auth ──┐
-            ├─> P03 onboarding ─┼─> P06 main feature A ──> P08 integration
-            ├─> P04 panel skeleton ┘
-            └─> P05 landing
+P01 contracts (types, fakes, DB schema, tokens, router)
+ ├─> P02 auth screens        ├─> P06 auth + account data layer
+ ├─> P03 onboarding          ├─> P07 feature A data layer
+ ├─> P04 feature A screens   ├─> P08 admin panel
+ ├─> P05 settings, legal     └─> P09 release setup, store texts
+ └────────── all of them ──────> P10 journeys across features, release
 ```
-Parallel groups: G1 = {P01} · G2 = {P02, P03, P04, P05} · G3 = {P06, P07} ...
+Parallel groups: G1 = {P01} · G2 = {P02 … P09} · G3 = {P10}. A phase starts as soon as
+its own "Depends" are done, not when the group is (RULES Section 17.4.1). At most 2h per
+phase on the longest chain; `node hub/server.mjs --status` shows the chain.
 <!-- With Claude Design (RULES Section 3.6): a design phase runs in G1 next to
 P01, and every UI phase depends on its approval. -->
 
@@ -28,6 +32,7 @@ P01, and every UI phase depends on its approval. -->
 - Completed: 0 / N phases (0%)
 - Total elapsed time: — · Average phase duration: —
 - Estimated remaining time: — (accounting for parallel groups)
+- Pauses over 30 minutes and their reason: —
 - Last updated: —
 
 ## Phase Completion Log

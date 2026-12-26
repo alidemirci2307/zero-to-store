@@ -45,7 +45,9 @@ Apply the zero-to-store skill:
       facts only the user knows become their records; commit
    7) With Claude Design: brief → Design System → Design canvas → the
       user's approval before the UI phases (Section 3.6). Implement the
-      phases with Sonnet subagents, parallel groups at the same time.
+      phases with subagents (model: `.claude/settings.json`, default the
+      newest Sonnet), every phase as soon as its dependencies are done;
+      this session conducts (Sections 17.4–17.5).
       Write the edge and negative tests of every matrix. Ask questions
       between phases only if the user asked for that; otherwise never ask
       after the approval: go down the ladder of Section 17.13, decide with

@@ -42,6 +42,10 @@ bir standarttır. Her şeyi yerel **Proje Merkezi**'nden canlı izlersin.
   store'a uygun paywall, reklam yerleşimleri, her durum, açık ve koyu tema.
   Claude üç yön çizer, üretilmiş uygulama görüntüsünden kaçınır ve yapılan
   ekranların görüntüsünü tasarımla karşılaştırır.
+- **Baştan paralel.** Ekranlar, backend ve panel ortak sözleşmeler üzerinde
+  birlikte başlar; hub, bitiş tarihini belirleyen zinciri gösterir.
+  Session'ın senin seçtiğin modelle yönetir; subagent'lar en yeni Sonnet ile
+  ya da adını verdiğin modelle çalışır.
 - **Denetlenen temiz mimari.** Uygulama, çalışan ve testli bir örnek
   özellikten başlar. Bir katman aşılınca, dosya 300 satırı geçince ya da
   ekrana metin veya renk gömülünce bir script CI'ı ve release'i durdurur.

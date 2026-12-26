@@ -43,6 +43,10 @@ watch everything live in a local **Project Hub**.
   onboarding, a store-compliant paywall, ad placements, every state, light
   and dark. Claude draws three directions, avoids the usual generated-app
   look, and compares pictures of the built screens with the design.
+- **Parallel by design.** Screens, backend and panel start together against
+  shared contracts, and the hub shows the chain that decides the end date.
+  Your session conducts with the model you picked; subagents run on the newest
+  Sonnet or the model you name.
 - **Clean architecture that is checked.** The app starts from a working,
   tested sample feature. A script stops CI and the release when a layer is
   crossed, a file passes 300 lines, or a text or color is written into a

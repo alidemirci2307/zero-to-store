@@ -9,12 +9,16 @@
 
 ## Bağımlılık Grafiği
 ```
-P01 (altyapı) ─┬─> P02 auth ──┐
-               ├─> P03 onboarding ─┼─> P06 ana özellik A ──> P08 entegrasyon
-               ├─> P04 panel iskeleti ┘
-               └─> P05 landing
+P01 sözleşmeler (tipler, sahteler, DB şeması, token'lar, router)
+ ├─> P02 giriş ekranları     ├─> P06 giriş + hesap data katmanı
+ ├─> P03 onboarding          ├─> P07 özellik A data katmanı
+ ├─> P04 özellik A ekranları ├─> P08 admin panel
+ ├─> P05 ayarlar, yasal      └─> P09 release kurulumu, store metinleri
+ └────────── hepsi ────────────> P10 özellikler arası yolculuklar, yayın
 ```
-Paralel gruplar: G1 = {P01} · G2 = {P02, P03, P04, P05} · G3 = {P06, P07} ...
+Paralel gruplar: G1 = {P01} · G2 = {P02 … P09} · G3 = {P10}. Faz, grubu değil kendi
+"Bağlı" fazları bitince başlar (RULES Bölüm 17.4.1). En uzun zincirde faz başına en fazla
+2s; zinciri `node hub/server.mjs --status` gösterir.
 <!-- Claude Design seçildiyse (RULES Bölüm 3.6): tasarım fazı G1'de P01 ile
 birlikte yürür ve her arayüz fazı onun onayına bağlıdır. -->
 
@@ -28,6 +32,7 @@ birlikte yürür ve her arayüz fazı onun onayına bağlıdır. -->
 - Tamamlanan: 0 / N faz (0%)
 - Toplam geçen süre: — · Ortalama faz süresi: —
 - Tahmini kalan süre: — (paralel gruplar dikkate alınarak)
+- 30 dakikadan uzun duraklamalar ve nedeni: —
 - Son güncelleme: —
 
 ## Faz Tamamlanma Günlüğü

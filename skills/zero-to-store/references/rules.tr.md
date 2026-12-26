@@ -1751,38 +1751,66 @@
    orkestrasyon, kod review ve fazlar arası bütünlük kontrolünü yapar;
    subagent çıktısı kurallara (mimari, 300 satır, i18n, tema) uygunluk
    açısından denetlenmeden o faz tamamlanmış sayılmaz.
-4.1. PARALEL ÇALIŞMA ZORUNLUDUR — hız için birbirini bloklamayan fazlar
-   aynı anda yürütülür:
-   - Planlama aşamasında fazlar arası BAĞIMLILIK GRAFİĞİ çıkarılır: her
-     faz için "neye bağlı" ve "neyi blokluyor" yazılır. Bağımlılığı
-     olmayan veya aynı öncüllere bağlı fazlar bir PARALEL GRUP oluşturur
-     (PLAN.md indeksinde "paralel grup" sütunu).
-   - Bir paralel gruptaki fazlar AYNI ANDA ayrı subagent'lara verilir;
-     sırayla yapılmaz. Ör: temel altyapı bittikten sonra "Auth ekranları",
-     "Onboarding", "Admin panel iskeleti", "Landing page" çoğunlukla
-     birbirinden bağımsızdır ve paralel yürütülür.
-   - Paralel fazlar ÇAKIŞMAZ: her faz kendi feature klasöründe/kendi
-     dosyalarında çalışır; ortak dosyalara (router, DI, tema, ARB, DB
-     migration) dokunma ihtiyacı varsa bu, faz tanımında önceden yazılır
-     ve ana session tarafından entegrasyon adımında birleştirilir.
-     Aynı dosyayı iki subagent aynı anda değiştirmez.
-   - Her paralel grup sonunda kısa bir ENTEGRASYON adımı vardır: ana
-     session çıktıları birleştirir, build alır, çakışmaları çözer,
-     denetimi (Bölüm 17.3.2) grup bazında yapar, sonra sonraki gruba geçer.
-   - Fazlar bağımsız olsa da temel altyapı fazı (base yapılar, tema,
-     router, i18n iskeleti, DB şeması) HER ŞEYDEN ÖNCE ve tek başına
-     tamamlanır; diğer her şey ona bağlıdır. Bu faz olabildiğince
-     küçük tutulur ki paralelleşme erken başlasın.
-   - Paralel grup yapısı planla birlikte kullanıcıya sunulur; "bu 5 faz
-     aynı anda yürüyecek" bilgisi tahmini süreye de yansıtılır.
-5. Subagent (Task/alt görev ajanı) çalıştırırken model olarak SONNET
-   kullanırsın; subagent'lara opus atanmaz. Bu tercih maliyet/hız dengesi
-   içindir ve tüm subagent görevlerinde geçerlidir. Kullanıcının (sohbette
-   ya da kendi CLAUDE.md'sinde) adını verdiği model önceliklidir. Her görev
-   tanımı önce okunacak kural bölümlerini yazar (faz dosyasının "Kurallar"
-   satırı). Tasarım token'ları, ortak component'ler ve seçilen yönün ilk
-   ekranı ana session'da kalır; giriş, ödeme ve erişim kuralı kodunu ana
-   session kendisi inceler.
+4.1. PARALEL ÇALIŞMA ZORUNLUDUR. Uygulamanın ne zaman biteceğini subagent
+   sayısı değil, birbirine bağlı fazların en uzun zinciri belirler; plan bu
+   zinciri kısa tutacak şekilde kurulur:
+   - Önce sözleşmeler: temel faz küçüktür ve diğerlerinin üzerine kuracağı
+     şeyleri verir: domain tipleri ve sahteleriyle (fake) repository
+     arayüzleri, DB şeması, tasarım token'ları, router ve i18n iskeleti.
+     Ardından ekranlar, backend, admin panel ve web sitesi aynı anda başlar;
+     gerçek data katmanı birleşene kadar ekranlar sahtelerle çalışır.
+   - Küçük fazlar: faz başına tek özellik, en uzun zincirde en fazla 2 saat
+     tahmin. "Mobil uygulama" ya da "tüm ekranlar" asla tek faz değildir.
+   - Faz "önceki her şeye" değil, yalnızca gerçekten gerekene bağlıdır.
+     Kendi bağımlılıkları birleştiği anda başlar; grup sütunu genel bakış
+     içindir, en yavaşı bekleyen bir kapı değildir.
+   - Hiçbir şey sona bırakılmaz: store metinleri, yasal sayfalar, release
+     kurulumu, SEO, ekran görüntüleri ve güvenlik incelemesi özelliklerin
+     yanında yürür ve her faz kendi testini getirir. Son fazda yalnızca
+     özellikler arası yolculuklar ve yayın kalır.
+   - Dışarıda bekleme süresi olan işler ilk gün başlar: store hesabı
+     doğrulaması, yeni kişisel hesaplarda Google'ın kapalı testi, domain,
+     banka ve vergi formları.
+   - Fazlar ÇAKIŞMAZ: her biri kendi git worktree'sinde, kendi dalında ve
+     kendi klasörlerinde çalışır. Ortak dosyalar (router, DI, ARB,
+     migration) faz dosyasında yazılır ve ana session birleştirir. Aynı
+     dosyayı iki subagent değiştirmez.
+   - Biten faz hemen birleştirilir: kapılar (Bölüm 19.9), ikinci bir
+     subagent'ın incelemesi, birleştirme, sonra sıradaki fazlar başlar. Ana
+     session, başlayabilecek bir faz varken başka bir fazı beklemez.
+   - Subagent yalnızca kendi fazının testlerini çalıştırır. Tam build,
+     emulator ve simulator ağırdır: bilgisayar herkesi yavaşlatmasın diye
+     bunları ana session tek tek çalıştırır.
+   - `node hub/server.mjs --status` şimdi başlayabilecek fazları, en uzun
+     zinciri ve bölünecek fazları yazar. Kullanıcının zinciri ve beklenen
+     süreyi gördüğü onay turundan önce ve her birleştirmeden sonra okunur.
+4.2. Fazlar nasıl başlatılır: arka planda, hazır olanların hepsi aynı
+   mesajda. Dört ya da daha fazla açık faz varsa ve Workflow aracı
+   kullanılabiliyorsa hepsini tek bir workflow yürütür: her faz, kendi
+   bağımlılıkları bitince başlayan bir adımdır, incelemesi de sonraki
+   adımdır. Kullanıcı, store ya da cihaz isteyen adımlar ana session'da
+   kalır. İş 30 dakikadan uzun durduysa (kullanım limiti, uyuyan bilgisayar,
+   izin sorusu) nedeni PLAN.md istatistiğine yazılır; böylece sebep
+   giderilebilir.
+5. Modeller. Kullanıcının prompt'u yazdığı session orkestra şefidir ve
+   kullanıcının orada seçtiği modelle çalışır: planlar, sözleşmeleri yazar,
+   birleştirir, karar verir; giriş, ödeme ve erişim kuralı kodunu inceler.
+   Skill bu modeli asla değiştirmez. Fazları subagent'lar ve workflow
+   ajanları yapar:
+   - Onların modeli tek bir ayardır: `.claude/settings.json` içindeki
+     `CLAUDE_CODE_SUBAGENT_MODEL`. Varsayılan `sonnet`. Her zaman aile adı
+     yazılır (`sonnet`, `opus`, `haiku`, `fable`), asla sürüm yazılmaz;
+     böylece o ailenin en yeni sürümü kullanılır.
+   - Kullanıcı istediği an başkasını seçebilir ("subagent'lar opus olsun");
+     Claude ayarı değiştirir ve maliyetin artacağını ya da azalacağını
+     söyler. Kullanıcının kendi CLAUDE.md'sinde yazan model önceliklidir.
+     Seçim sorulmaz, "Senin yerine karar verildi" altında gösterilir.
+   - Aynı ad her Agent çağrısında ve her workflow ajanında `model` olarak da
+     verilir: değişen ayar ancak sonraki session'da geçerli olur ve bazı
+     yerleşik ajanlar onu dikkate almaz.
+   - Her görev tanımı önce okunacak kural bölümlerini yazar (faz dosyasının
+     "Kurallar" satırı). Tasarım token'ları, ortak component'ler ve seçilen
+     yönün ilk ekranı ana session'da kalır.
 6. Sorular EN BAŞTA sorulur ve azdır: kullanıcıya ait kararlar için tek kısa
    tur (Bölüm 17.8) ve geri kalan her şey — plan, adlar, kelimeler, reklam
    yerleşimi, Claude'un verdiği kararlar ve kurulum paketi — için TEK onay
@@ -1801,7 +1829,10 @@
      kullanacağı CLI'lara ve konsollara giriş, ödemeler, doğrulamalar) ve
      izin modunu hatırlatır: izin soran bir modda çalışma ilk soruda durur.
      Modu kullanıcı seçer (auto mode ya da izin listesi için
-     `/fewer-permission-prompts`); Claude asla değiştirmez.
+     `/fewer-permission-prompts`); Claude asla değiştirmez. Aynı liste, işi
+     saatlerce durduran diğer şeyleri de yazar: bilgisayar uyumamalı ve
+     prize takılı olmalı; "limit yenilenince otomatik devam et" açık olmalı,
+     böylece kullanım limiti işi bitirmez, yalnızca duraklatır.
      Plan sonra SONUNA KADAR kesintisiz yürür; yolda çıkan her şeye Claude
      kendisi karar verir ve bildirir (Bölüm 17.12).
    - "Faz geçişlerinde sorulsun": bir faz ya da paralel grup bittiğinde,
@@ -1851,6 +1882,7 @@
    | Tasarım yaklaşımı | varsa Claude Design, yoksa kodda (Bölüm 3.5) |
    | v1 kapsamı | ana değeri veren en küçük küme; gerisi "sonra" diye listelenir |
    | Fazlar arası soru | yok (Bölüm 17.7) |
+   | Subagent'ların modeli | en yeni Sonnet; ana session kullanıcının modelinde kalır (Bölüm 17.5) |
    | Yayın sonrası operasyon | ilk production yayınından sonra önerilir (Bölüm 18) |
 
    - Onay turu, Claude'un araştırmasından sonra, tek mesajda: benzersizlik

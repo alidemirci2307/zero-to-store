@@ -6,6 +6,8 @@ The version in `.claude-plugin/plugin.json` is what users receive on update — 
 
 ## [Unreleased]
 ### Added
+- **Faster builds** (Section 17.4.1): contracts and fakes first, so screens, backend and panel start together; small phases that start when their own dependencies are done, not when a group ends; nothing saved for the end. `--status` prints what can start now, the longest chain and the phases to split.
+- **You choose the subagent model** (Section 17.5): one setting in `.claude/settings.json`, by default the newest Sonnet. The session you write in conducts and keeps its own model.
 - **Clean-architecture starter** (`assets/app`): a working Flutter sample feature with 44 happy, edge and negative tests, installed with one command after `flutter create`, which also raises the iOS target to 15 for Xcode 27 (Section 2.3).
 - **Architecture check** (`scripts/check-architecture.mjs` in user projects): layer borders, 300 lines per file, texts and colors in the UI code. CI and `release.sh` stop on a finding (Sections 2.6–2.8).
 - **Fits more projects:** exceptions for a product a rule does not fit (Section 1), e-mail sign-in where it is really needed (Section 5.2), and steps for adopting an existing project without rewriting it (SKILL.md).

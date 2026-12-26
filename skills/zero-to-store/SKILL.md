@@ -98,7 +98,7 @@ summary, read the sections of the current work again.
    ASO research, with uniqueness checked in both stores (Sections 8.4,
    11.1); ASO keywords; the ad placement plan, push plan and SEO keywords
    only when relevant; detailed phases (Sections 17.3, 17.3.1, 17.11) with a
-   dependency graph, PARALLEL GROUPS (Section 17.4.1), a time estimate and a
+   dependency graph with a SHORT longest chain (Section 17.4.1), a time estimate and a
    filled test matrix (Section 19). Settle every decision a phase could raise
    before presenting the plan. The round also shows:
    - "Decided for you": every default, why, and what changing it would cost;
@@ -131,8 +131,13 @@ summary, read the sections of the current work again.
    wait for the user's approval before
    any UI phase. Non-UI phases run in the meantime. With "no questions",
    this happens before the approval round of step 6.
-9. **Build.** Run phases with Sonnet subagents. Phases in the same parallel
-   group run AT THE SAME TIME; each group ends with integration + review.
+9. **Build.** This session conducts; subagents or one workflow do the phases
+   (Sections 17.4–17.5). `node hub/server.mjs --status` prints START NOW:
+   start all of those at once, in the background, each in its own worktree.
+   Review and merge a phase when it ends and start what it unblocks; never
+   wait for a whole group. The subagent model is the family name in
+   `.claude/settings.json` (default `sonnet`, always the newest); pass it as
+   `model` in every call. The user can change it at any time.
    Ask between phases only if the user chose that in the interview (the
    note in CLAUDE.md says which mode applies). Otherwise never ask after
    the approval: decide what comes up yourself with best practices, never

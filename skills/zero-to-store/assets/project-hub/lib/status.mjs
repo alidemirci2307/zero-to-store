@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { readJson } from "./needs.mjs";
+import { scheduleReport } from "./schedule.mjs";
 import { STRINGS } from "../public/strings.js";
 
 const list = (ids) => [...new Set(ids)].join(", ");
@@ -70,6 +71,9 @@ export function printStatus({ project, live, plan, needs, ops, vault, root }) {
     if (old.length) console.log(`  ! ${old.join(", ")}: finished without a Test Matrix (right only for phases finished before RULES Section 19 existed)`);
     for (const f of p.phases.filter((x) => x.status === "done" && x.criteria?.done < x.criteria?.total)) { bad++; console.log(`  ! ${f.no}: marked done, but ${f.criteria.total - f.criteria.done} of ${f.criteria.total} done criteria are not ticked`); }
     for (const f of p.phases) for (const [text, isError] of matrixProblems(f)) { if (isError) bad++; console.log(`  ! ${f.no}: ${isError ? "marked done, but " : ""}${text}`); }
+    const next = scheduleReport(p.phases);
+    bad += next.errors;
+    for (const line of next.lines) console.log(line);
   } else {
     console.log("\nPLAN: PLAN.md not found");
   }

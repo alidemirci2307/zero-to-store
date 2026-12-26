@@ -1796,42 +1796,67 @@
    phases; a phase is not considered complete until the subagent output has
    been reviewed for compliance with the rules (architecture, 300 lines,
    i18n, theme).
-4.1. PARALLEL WORK IS MANDATORY — for speed, phases that do not block each
-   other are run at the same time:
-   - During planning, a DEPENDENCY GRAPH between phases is produced: for
-     each phase, "depends on" and "blocks" are written. Phases that have no
-     dependencies or that depend on the same predecessors form a PARALLEL
-     GROUP (the "parallel group" column in the PLAN.md index).
-   - The phases in a parallel group are given to separate subagents AT THE
-     SAME TIME; they are not done sequentially. E.g. once the base
-     infrastructure is done, "Auth screens", "Onboarding", "Admin panel
-     skeleton", and "Landing page" are mostly independent of each other and
-     run in parallel.
-   - Parallel phases DO NOT COLLIDE: each phase works in its own feature
-     folder/its own files; if there is a need to touch shared files
-     (router, DI, theme, ARB, DB migration), this is written in advance in
-     the phase definition and merged by the main session in the integration
-     step. Two subagents never modify the same file at the same time.
-   - At the end of each parallel group there is a short INTEGRATION step:
-     the main session merges the outputs, runs the build, resolves
-     conflicts, performs the review (Section 17.3.2) at the group level,
-     then moves on to the next group.
-   - Even though phases are independent, the base infrastructure phase
-     (base structures, theme, router, i18n skeleton, DB schema) is
-     completed BEFORE EVERYTHING ELSE and on its own; everything else
-     depends on it. This phase is kept as small as possible so that
-     parallelization starts early.
-   - The parallel group structure is presented to the user along with the
-     plan; the information "these 5 phases will run at the same time" is
-     also reflected in the estimated duration.
-5. When running a subagent (Task/sub-task agent), you use SONNET as the
-   model; opus is not assigned to subagents. This preference is for the
-   cost/speed balance and applies to all subagent tasks. A model the user
-   named (in chat or in their own CLAUDE.md) wins. Every brief names the
-   rule sections to read first (the "Rules" line of the phase file). The
-   main session keeps the design tokens, the shared components and the
-   first screen of the chosen direction, and reviews sign-in, payment and
-   access rule code itself.
+4.1. PARALLEL WORK IS MANDATORY. The longest chain of dependent phases
+   decides when the app is finished, not the number of subagents, so the
+   plan is built to keep that chain short:
+   - Contracts first: the base phase is small and delivers what others build
+     against: domain types and repository interfaces with fakes, the DB
+     schema, design tokens, router and i18n skeleton. After it, screens,
+     backend, admin panel and website start at the same time; screens run on
+     the fakes until the real data layer is merged.
+   - Small phases: one feature per phase, at most 2 hours of estimate on the
+     longest chain. "The mobile app" or "all screens" is never one phase.
+   - A phase depends only on what it really needs, not on "everything
+     before". It starts the moment its own dependencies are merged; the
+     group column is an overview, not a gate that waits for the slowest.
+   - Nothing is saved for the end: store texts, legal pages, release setup,
+     SEO, screenshots and the security review run next to the features, and
+     every phase brings its own tests. The last phase holds only the
+     journeys across features and the release.
+   - What has a waiting time outside starts on day one: store account
+     verification, Google's closed test for new personal accounts, domain,
+     bank and tax forms.
+   - Phases DO NOT COLLIDE: each runs in its own git worktree and branch and
+     in its own folders. Shared files (router, DI, ARB, migrations) are
+     named in the phase file and merged by the main session. Two subagents
+     never change the same file.
+   - A finished phase is merged at once: gates (Section 19.9), a review by a
+     second subagent, merge, then the next phases start. The main session
+     never waits for one phase while another one could start.
+   - Subagents run only the tests of their own phase. Full builds, emulators
+     and simulators are heavy: one at a time, by the main session, so the
+     computer does not slow everybody down.
+   - `node hub/server.mjs --status` prints which phases can start now, the
+     longest chain and the phases to split. It is read before the approval
+     round, where the user sees the chain and the expected time, and after
+     every merge.
+4.2. How the phases are started: in the background, all ready ones in the
+   same message. With four or more open phases and the Workflow tool
+   available, one workflow runs them: every phase is a step that begins as
+   soon as its own dependencies are done, with its review as the next step.
+   Steps that need the user, a store or a device stay in the main session.
+   When the work stood still for more than 30 minutes (usage limit, computer
+   asleep, a permission question), the reason goes into the PLAN.md
+   statistics, so the cause can be fixed.
+5. Models. The session in which the user gave the prompt is the conductor,
+   with the model the user chose there: it plans, writes the contracts,
+   merges, decides and reviews sign-in, payment and access rule code. The
+   skill never changes that model. Subagents and workflow agents do the
+   phases:
+   - Their model is one setting: `CLAUDE_CODE_SUBAGENT_MODEL` in
+     `.claude/settings.json`. The default is `sonnet`. It is always a family
+     name (`sonnet`, `opus`, `haiku`, `fable`), never a version, so the
+     newest version of that family is used.
+   - The user can choose another one at any time ("subagents with opus");
+     Claude changes the setting and says that it costs more or less. A model
+     named in the user's own CLAUDE.md wins. The choice is shown under
+     "Decided for you", not asked.
+   - The same name is also passed as `model` in every Agent call and every
+     workflow agent: a changed setting counts only from the next session,
+     and some built-in agents ignore it.
+   - Every brief names the rule sections to read first (the "Rules" line of
+     the phase file). Design tokens, shared components and the first screen
+     of the chosen direction stay in the main session.
 6. Questions are asked AT THE START, and they are few: one short round for
    the decisions that are the user's (Section 17.8) and ONE approval round
    for everything else — plan, names, keywords, ad placement, the decisions
@@ -1851,7 +1876,10 @@
      in to the CLIs and consoles Claude will use, payments, verifications)
      and names the permission mode: in a mode with prompts the run stops at
      the first one. The user picks it (auto mode, or `/fewer-permission-prompts`
-     for an allow list); Claude never changes it.
+     for an allow list); Claude never changes it. The same list names what
+     else makes a run stand still for hours: the computer must stay awake and
+     plugged in, and "auto-continue when limits reset" should be on, so a
+     usage limit ends in a pause and not in a stop.
      The plan then runs UNINTERRUPTED to the END; whatever comes up on the
      way is decided by Claude and reported (Section 17.12).
    - "Ask at phase transitions": when a phase or parallel group ends, after
@@ -1900,6 +1928,7 @@
    | Design approach | Claude Design if available, otherwise in code (Section 3.5) |
    | v1 scope | the smallest set that delivers the core value; the rest is listed as "later" |
    | Questions between phases | none (Section 17.7) |
+   | Model of the subagents | the newest Sonnet; the main session keeps the user's model (Section 17.5) |
    | Post-launch operations | offered after the first production release (Section 18) |
 
    - Approval round, after Claude's research, in one message: app name and

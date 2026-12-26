@@ -57,7 +57,7 @@ Herhangi bir iş yapmadan önce ilgili bölümünü oku. Özet hatırlatma:
 - Giriş sadece Google + Apple (e-posta yok); ana işlev hesapsız çalışıyorsa misafir modu
 - Gelir modeli seçildiği gibi: AdMob reklamları premium'a gösterilmez, IAP RevenueCat, politikaya uygun paywall (RULES Bölüm 3.9)
 - Arayüz onaylanan tasarıma birebir uyar (`docs/design/DESIGN.md`)
-- Fazlar subagent (Sonnet) ile, bağımsızlar PARALEL; fazlar arası soru: {{FAZ_ARASI_SORU}} (`yok` = tüm sorular en başta, planlama sırasında sorulur — RULES Bölüm 17.7)
+- Fazlar PARALEL yürür; her biri kendi bağımlılıkları bitince başlar (`node hub/server.mjs --status` → START NOW; RULES Bölüm 17.4.1). Ana session kullanıcının modeliyle yönetir; subagent'lar `.claude/settings.json` içindeki aile adını (`CLAUDE_CODE_SUBAGENT_MODEL`) kullanır, bu ad `model` olarak da verilir (RULES Bölüm 17.5); fazlar arası soru: {{FAZ_ARASI_SORU}} (`yok` = tüm sorular en başta, planlama sırasında sorulur — RULES Bölüm 17.7)
 - Yoldaki kararlar: Claude en iyi pratiğe göre kendisi karar verir; para, yasal ya da geri alınamaz adımlarda asla tek başına değil; her kararı `docs/DECISIONS.md`'ye yazar (RULES Bölüm 17.12)
 - Claude yapar (CLI, MCP, Chrome — RULES Bölüm 16.7), kurulum paketine verilen tek onaydan sonra; kullanıcıya yalnızca `onlyUser` gerekçesi olan kalır
 - Anahtarlar: asla istenmez, asla görülmez; `node hub/secret.mjs` taşır (RULES Bölüm 16.8, tarifler: `hub/SECRETS.md`)

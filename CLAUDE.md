@@ -195,7 +195,7 @@ not empty and validate.sh passes. It then:
 Users update with `claude plugin update zero-to-store@zero-to-store` or by
 turning on auto-update.
 
-## 7. Current status (2026-11-01) and next steps
+## 7. Current status (2026-12-26) and next steps
 - [x] **Public** repo with description, 15 topics and Discussions enabled.
   Commits use `Ali Demirci <alidemirci2307@gmail.com>`; this is set in the
   repo-local git config (the global config has a different address). History
@@ -277,15 +277,19 @@ turning on auto-update.
   made"); in "no questions" mode the store accounts and the Claude Design
   canvas are approved in the approval round and the user gets a "before
   you leave" list. Release + CI green; zip 227 KB.
-- [ ] **Unreleased (2026-12-26), would be v1.3.0:** starter app and enforced
-  architecture, stricter test gate, design method with picture comparison,
-  stable versions by script, analytics consent, staged reading of the rules,
-  adoption of existing projects; and from 2026-12-25 blind key handling,
-  Claude as default owner of needs, one kickoff round, edge/negative test
-  matrices with gates, security baseline, store facts file, encrypted backup
-  of the release files, hub page in any language, updated CI. All
-  checks pass locally. Committed, not released; `scripts/release.sh minor` ships it
-  to the whole team through autoUpdate.
+- [x] **v1.3.0 released** (2026-12-26) via `./scripts/release.sh minor`:
+  starter app and enforced architecture, stricter test gate, design method
+  with picture comparison, stable versions by script, blind key handling,
+  Claude as default owner of needs, one kickoff round, wrong-account guard
+  (`scripts/accounts.mjs`), short longest chain (`lib/schedule.mjs`),
+  selectable subagent model, encrypted backup of the release files. A clean
+  public install gives 1.3.0 with both new tools. Team members get it on
+  their next start (autoUpdate).
+  - Not verified live: real store consoles, the speed gain of the new
+    planning, `CLAUDE_CODE_SUBAGENT_MODEL` alone (passing `sonnet` per call
+    gave Sonnet 5.6), a full kickoff run.
+  - The maintainer's own projects still have the old hub; "Upgrading an
+    existing project" in SKILL.md moves them over.
 - [x] **Decided (2026-12-26):** the store keys and the Android keystore are
   git-ignored and the repo holds only an encrypted copy (Section 12.5,
   `lib/vault.mjs`). Existing projects move over with "Upgrading an existing
@@ -337,6 +341,10 @@ turning on auto-update.
 - An empty, self-ignored `hub/inbox/` left in this checkout hid a missing
   folder that a fresh clone (and CI) would hit; the test helper skips it now.
 - `xclip` stays in the background after a write: never wait for its output.
+- The Linux paths of `hub/` do not run on the maintainer's Mac: the v1.3.0 CI
+  went red on a Linux-only test error. Before a release also run
+  `NODE_OPTIONS="--import <file>" node --test tests/secret.test.mjs`, where the
+  file sets `process.platform` to `linux`.
 - Riverpod 3 repeats a provider that throws an Exception 10 times (~38 s) and
   stays in `loading`; users see a spinner instead of the error.
 - `supabase config push` skips changes silently without `--yes`; `supabase db

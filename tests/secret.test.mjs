@@ -36,7 +36,8 @@ test("negative: clip without arm refuses and leaves the user's clipboard alone",
 
 test("edge: a clipboard tool that stays in the background (like xclip) does not hang arm", (t) => {
   const p = project(t);
-  for (const name of ["pbcopy", "xclip"]) write(path.join(p.bin, name), "#!/bin/sh\ncat > /dev/null\nsleep 20 &\n", { mode: 0o755 });
+  // Only a write stays; a read (-o) of an empty clipboard ends with an error
+  for (const name of ["pbcopy", "xclip"]) write(path.join(p.bin, name), '#!/bin/sh\ncase "$*" in *-o*) exit 1 ;; esac\ncat > /dev/null\nsleep 20 &\n', { mode: 0o755 });
   const start = Date.now();
   assert.equal(p.secret(["arm"]).code, 0);
   assert.ok(Date.now() - start < 5000, "arm waited for the background process");

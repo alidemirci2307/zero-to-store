@@ -6,6 +6,12 @@ The version in `.claude-plugin/plugin.json` is what users receive on update — 
 
 ## [Unreleased]
 ### Added
+### Changed
+### Fixed
+### Removed
+
+## [1.3.0] - 2026-12-26
+### Added
 - **Never the wrong store account** (Section 12.8): with rights in several accounts Claude always asks which one, in every mode and as a question of its own. `scripts/accounts.mjs` keeps the answer, checks it before every console action, and `release.sh` stops when the Play key, the Apple issuer or the Team ID belong to another account. Firebase, GitHub, Supabase and the others follow the same rule.
 - **Faster builds** (Section 17.4.1): contracts and fakes first, so screens, backend and panel start together; small phases that start when their own dependencies are done, not when a group ends; nothing saved for the end. `--status` prints what can start now, the longest chain and the phases to split.
 - **You choose the subagent model** (Section 17.5): one setting in `.claude/settings.json`, by default the newest Sonnet. The session you write in conducts and keeps its own model.

@@ -23,6 +23,7 @@ line and the date. When this file and an official page differ, the page wins.
 |---|---|---|
 | Build | Xcode 26 or later with an iOS 26 SDK, target iOS 13 or later | [Upcoming requirements](https://developer.apple.com/news/upcoming-requirements/) |
 | Xcode 27 | Builds only for iOS 15 or later: set `IPHONEOS_DEPLOYMENT_TARGET = 15.0` in projects that still say 13.0 | error message of Xcode 27.2 |
+| Flutter with Xcode 27 | Simulator builds fail ("does not contain architectures") before Flutter 3.44.8; use the current stable | [flutter/188346](https://github.com/flutter/flutter/issues/188346), seen with 3.44.2 on 2026-12-26 |
 | Scene life cycle | Apps built with Xcode 27 that do not use UIScene do not start. Flutter 3.41+ migrates an unmodified AppDelegate by itself; a custom one needs manual work | [Flutter](https://docs.flutter.dev/release/breaking-changes/uiscenedelegate) |
 | iPhone screenshots | Required: medium Dynamic Island size, 1206×2622 or 1179×2556. Large phones: 1320×2868, 1290×2796 or 1260×2736 | [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) |
 | iPad screenshots | 13-inch, 2064×2752 or 2048×2732, if the app runs on iPad | same page |

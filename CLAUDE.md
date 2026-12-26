@@ -125,7 +125,7 @@ install.sh                        manual install (non-plugin)
   Turkish letters) and `store_helpers_test.rb`.
 - **New guard → prove its test:** copy the repo to a temp folder, break the
   guard there and see a test fail. Done for 30 guards on 2026-12-25.
-- **Starter app:** `flutter create` in a temp folder, `node …/assets/app/install.mjs apps/mobile`, then `flutter analyze`, `flutter test --coverage`, `check-architecture.mjs`, `check-coverage.mjs` and `flutter test test/design --update-goldens` (look at `build/design/`). Last run 2026-12-26 with Flutter 3.44.2. The node tests cannot see a Dart error: run this after every change in `assets/app/`.
+- **Starter app:** `flutter create` in a temp folder, `node …/assets/app/install.mjs apps/mobile`, then `flutter analyze`, `flutter test --coverage`, `check-architecture.mjs`, `check-coverage.mjs` and `flutter test test/design --update-goldens` (look at `build/design/`). Last run 2026-12-26 with Flutter 3.44.2, also built and used on an iPhone 17 Pro simulator. The node tests cannot see a Dart error: run this after every change in `assets/app/`.
 - **RLS template:** ran with `@electric-sql/pglite` + `pglite-pgtap` (no
   Docker): green for right policies, red for six broken variants.
 - **Recipes in SECRETS.md / TESTING.template.md** were run with the real
@@ -340,6 +340,9 @@ turning on auto-update.
 - `supabase config push` skips changes silently without `--yes`; `supabase db
   lint` exits 0 without `--fail-on error`.
 - Xcode 27 builds only for iOS 15+; `flutter create` still writes 13.0.
+- Flutter before 3.44.8 cannot build for the simulator with Xcode 27
+  (`lipo -verify_arch`). To test with an older one:
+  `FLUTTER_XCODE_ARCHS=arm64 FLUTTER_XCODE_ONLY_ACTIVE_ARCH=YES flutter build ios --simulator`.
 - The Bash tool shell is **zsh**: `$args` does not word-split. Write commands
   explicitly or use arrays.
 - macOS `/bin/bash` is 3.2: an empty `"${arr[@]}"` errors under `set -u`.

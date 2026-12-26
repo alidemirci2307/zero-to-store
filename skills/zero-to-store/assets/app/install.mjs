@@ -38,6 +38,13 @@ for (const entry of ["lib", "test", "analysis_options.yaml", "l10n.yaml"]) {
 fs.rmSync(path.join(app, "test/widget_test.dart"), { force: true }); // the test of the counter demo
 const yaml = read(pubspec);
 if (!/^  generate:/m.test(yaml)) fs.writeFileSync(pubspec, yaml.replace(/^flutter:[ \t]*$/m, "flutter:\n  generate: true # lib/l10n/*.arb -> lib/l10n/gen"));
+
+// Xcode 27 builds only for iOS 15 and newer; `flutter create` still writes 13.0. A higher value stays.
+const MIN_IOS = 15;
+for (const f of ["ios/Runner.xcodeproj/project.pbxproj", "ios/Podfile"].map((x) => path.join(app, x)).filter(fs.existsSync)) {
+  const raise = (all, before, version, after) => (Number.parseFloat(version) < MIN_IOS ? `${before}${MIN_IOS}.0${after}` : all);
+  fs.writeFileSync(f, read(f).replace(/(IPHONEOS_DEPLOYMENT_TARGET = )([\d.]+)(;)/g, raise).replace(/^(?:# *)?(platform :ios, ')([\d.]+)(')/gm, raise));
+}
 console.log(`${copied.length} files copied into ${path.relative(process.cwd(), app) || "."} (package ${name})`);
 
 if (!args.includes("--no-pub")) {

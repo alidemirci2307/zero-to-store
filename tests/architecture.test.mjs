@@ -134,6 +134,14 @@ describe("starter app", { concurrency: 4 }, () => {
     assert.match(r.out, /flutter create/);
   });
 
+  it("edge: an iOS target below 15 is raised for Xcode 27, a higher one stays", (t) => {
+    const root = fresh(t);
+    const project = path.join(root, "apps/mobile/ios/Runner.xcodeproj/project.pbxproj");
+    write(project, "IPHONEOS_DEPLOYMENT_TARGET = 13.0;\nIPHONEOS_DEPLOYMENT_TARGET = 17.5;\nMARKETING_VERSION = 13.0;\n");
+    node(root, INSTALL, "apps/mobile", "--no-pub");
+    assert.equal(read(project), "IPHONEOS_DEPLOYMENT_TARGET = 15.0;\nIPHONEOS_DEPLOYMENT_TARGET = 17.5;\nMARKETING_VERSION = 13.0;\n");
+  });
+
   it("edge: an existing `generate:` line is not written twice", (t) => {
     const root = fresh(t);
     const pubspec = path.join(root, "apps/mobile/pubspec.yaml");

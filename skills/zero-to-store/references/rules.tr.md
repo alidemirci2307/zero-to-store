@@ -183,10 +183,13 @@
      temel component'leri içeren bir "Design System" artifact'i.
      Kullanıcının ya da kurumunun varsayılan tasarım sistemi varsa o
      kullanılır.
-   - Sonra tek bir "Design" canvas'ı: envanterdeki her ekran, her
-     durumuyla, telefon artboard'ları (390×844) olarak, akış başına
-     gruplanmış; ana yolculuk (onboarding → paywall → ilk değer) için
-     prototip bağlantılarıyla.
+   - Tek canvas'tan önce üç yön (Bölüm 3.12), sonra seçilen yönde tek bir
+     "Design" canvas'ı: envanterdeki her ekran, her durumuyla, telefon
+     artboard'ları (390×844) olarak, akış başına gruplanmış; ana yolculuk
+     (onboarding → paywall → ilk değer) için prototip bağlantılarıyla.
+     Projede olan diğer parçaların kendi artboard'ları olur: ana ekranlar için
+     tablet (834×1194), admin panel (1440×900), web sitesi (1440 ve 390
+     genişlik). Artboard'u olmayan ekran kodda doğaçlama yapılmaz.
    - Onay kapısı: kullanıcı linkleri Claude'da inceler ve yorum bırakır;
      Claude yorumları kullanıcı onaylayana kadar uygular. Arayüz fazları
      ancak onaydan sonra başlar; backend, altyapı, CI/CD, release ve store
@@ -269,6 +272,55 @@
    kutlanır (Bölüm 8.10'daki puan isteği de buraya yakışır) ve içerik
    kişiselleştirilir. Bağlılık D1/D7/D30 kohortlarıyla ölçülür (Bölüm
    14.10).
+12. Özgünlüğün bir yöntemi vardır, "özgün ol" demek yetmez:
+   - Kaynak: görünüm başka uygulamalardan değil ürünün kendi dünyasından
+     çıkar: nesneleri, malzemeleri, mekânları, sesleri, kullanıcılarının
+     kelimeleri. Brief bu kaynağı tek cümleyle yazar.
+   - Üç yön: ana ekran; tipografi, renk, biçim, yerleşim ve hareketten en az
+     üçünde ayrışan üç yönde çizilir. Claude bunları puanlar (kitleye uygun,
+     logosuz tanınıyor, okunaklı, 60 fps ile yapılabilir), en iyisiyle devam
+     eder ve onay turunda üçünü de gösterir; kullanıcı ek bir soru olmadan
+     başkasını seçebilir.
+   - Tek imza: akılda kalan tek bir öğe (bir biçim, bir geçiş, ilerlemeyi
+     gösterme şekli) ikonda, onboarding'de, ana ekranda ve store
+     görsellerinde görünür. Geri kalan her şey onun etrafında sakin kalır.
+   - Brief'te gerekçesi yoksa yasak, çünkü üretilmiş her uygulama böyle
+     görünüyor: mordan maviye geçişler, cam kartlar, parlayan lekeler, krem
+     kâğıt + serif + kiremit rengi, ikon yerine emoji, her başlığın üstünde
+     renkli daire içinde ikon, eşit yuvarlak kart ızgarası, varsayılan
+     Material rengi, stok 3D insanlar.
+   - Sınama: mağazadaki ilk beş rakibin yanında, adlar kapalıyken uygulama
+     yine tanınıyor. Tanınmıyorsa yön değişir.
+13. Yapılan ekran tasarımla karşılaştırılır; "tasarıma uygun" varsayılmaz,
+   denetlenir:
+   - Her ekran durumunun bir `designTest`'i vardır (`test/design/`,
+     başlangıç kodundan gelir). Her dilde; telefonda, küçük telefonda,
+     tablette, koyu temada ve %200 yazıyla çalışır; taşma, zayıf kontrast,
+     küçük ya da etiketsiz dokunma hedefi varsa kırılır.
+   - `flutter test test/design --update-goldens` görüntüleri
+     `build/design/` içine yazar. Claude her birini artboard'unun yanında
+     açar ve her farkı listeler: boşluk, yazı, renk, eksik durum, kesilen
+     metin. Farklar düzeltilir ya da `docs/design/REVIEW.md` içinde tarihiyle
+     açıklanır. Arayüz fazı bundan önce bitmiş sayılmaz.
+   - Hareket fotoğrafta görünmez: ana yolculuk simülatörde de izlenir, bir
+     kez "hareketi azalt" açıkken.
+   - Panel ve web sitesi: aynısı Playwright ekran görüntüleriyle; 390, 768
+     ve 1440 pikselde, açık ve koyu temada.
+14. Stok değil, kendi görselleri:
+   - Uygulama ikonu: imzadan SVG olarak çizilir, 48 pikselde ve gri tonda
+     denenir; Android katmanları (ön plan, arka plan, tek renk) ve iOS'un
+     koyu ve renklendirilmiş sürümleri vardır. Boyutları
+     `flutter_launcher_icons`, splash'i `flutter_native_splash` üretir.
+   - İllüstrasyon ve ikonlar: sabit kuralları olan tek stil (çizgi
+     kalınlığı, köşeler, iki üç token rengi); SVG olarak çizilir
+     (`flutter_svg`) ya da stil gerektiriyorsa kullanıcıda olan bir görsel
+     aracıyla üretilir.
+   - Hareket: önce Flutter'da yazılır (implicit animasyonlar,
+     `CustomPainter`, ortak geçişler). Rive ya da Lottie yalnızca bu uygulama
+     için yapılmış bir dosyayla; indirilen animasyon sıradandır ve lisans
+     getirir.
+   - `docs/design/ASSETS.md` her font, görsel ve sesi kaynağı ve lisansıyla
+     listeler. Lisansı net olmayan hiçbir şey yayına çıkmaz.
 
 ## 4. Mobil Davranış Kuralları (KESİN)
 

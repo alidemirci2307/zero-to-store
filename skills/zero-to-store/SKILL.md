@@ -113,8 +113,9 @@ if they conflict, the rules file wins. References look like "Section N.M".
 
    Commit.
 8. **Design** (Claude Design, Section 3.6): write `docs/design/BRIEF.md`
-   from `DESIGN_BRIEF.template.md`, create the Design System and the Design
-   canvas with the Artifact tool, and wait for the user's approval before
+   from `DESIGN_BRIEF.template.md`, create the Design System, three scored
+   directions (Section 3.12) and the Design canvas with the Artifact tool, and
+   wait for the user's approval before
    any UI phase. Non-UI phases run in the meantime. With "no questions",
    this happens before the approval round of step 6.
 9. **Build.** Run phases with Sonnet subagents. Phases in the same parallel
@@ -126,12 +127,15 @@ if they conflict, the rules file wins. References look like "Section N.M".
    decision to `docs/DECISIONS.md` and list it in the phase summary.
    - Write the tests from the phase's matrix, edge and negative rows
      included, and see each critical negative test fail once (Section 19.7).
+   - Phases with screens: `flutter test test/design --update-goldens`, open
+     every picture next to its artboard and fix the differences (Section 3.13).
    - Tick phase done criteria as work progresses (the hub shows it live).
    - After each phase: update PLAN.md, run `node hub/server.mjs --status`
      (open needs, missing tests, forgotten values) and give a short status
      (Section 17.3.4).
 10. **Release.** One security phase comes first (Section 20). Then use the
-   root `./release.sh`; it stops when analyze or a test fails. Every release is an annotated
+   root `./release.sh`; it stops when the architecture check, analyze, a test
+   or the coverage check fails. Every release is an annotated
    tag `<app>/vX.Y.Z` plus a GitHub Release backup (Sections 12, 15).
 11. **Operate (optional, after the first production release).** If the user
    enabled post-launch operations (Section 18), write `ops/config.json` (from
@@ -144,7 +148,8 @@ if they conflict, the rules file wins. References look like "Section N.M".
 
 | Path | Goes to | Purpose |
 |---|---|---|
-| `assets/repo/` | project root | Monorepo skeleton: `release.sh` (single entry), `scripts/release/` (mobile/web release, version diff), `.github/workflows/` (CI on changed apps and the database, tag-triggered deploys, Supabase keep-alive), pnpm workspace, `.gitignore`/`.gitattributes`, `.claude/settings.json` that blocks reading secret files |
+| `assets/repo/` | project root | Monorepo skeleton: `release.sh` (single entry), `scripts/release/` (mobile/web release, version diff), `check-architecture.mjs`, `check-coverage.mjs`, `check-versions.mjs`, `.github/workflows/` (CI on changed apps and the database, tag-triggered deploys, Supabase keep-alive), pnpm workspace, `.gitignore`/`.gitattributes`, `.claude/settings.json` that blocks reading secret files |
+| `assets/app/` | `apps/mobile/` (by `install.mjs`) | Clean-architecture starter: result and failure model, interfaces, theme tokens, router, one sample feature, and unit, widget and design tests |
 | `assets/project-hub/` | `hub/` | Dependency-free local web app (Node 24+). **Plan**: live roadmap from PLAN.md + phase files. **Needs Center**: what only the user can do, with step-by-step instructions and a form; what Claude does itself is shown separately. **`secret.mjs`**: moves keys from a CLI, a download or the clipboard to their target without showing them (recipes: `SECRETS.md`). **Operations**: SLO tiles, crash-free and rating trends, ASO ranks and daily reports from `ops/`. Guide: its `README.md` |
 | `assets/store-screenshots/` | `apps/mobile/tool/store_screenshots/` | Captures raw screens per language × device in DEMO_MODE and renders modern framed store images at exact store sizes into fastlane folders (Node + Chrome) |
 | `references/store-facts.md` | `docs/STORE_FACTS.md` | Dated store and platform requirements with official links; re-checked before every production release |

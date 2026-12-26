@@ -18,6 +18,18 @@
 - Visual concept, named: {{CONCEPT_NAME}} — {{WHAT_IT_LOOKS_AND_FEELS_LIKE}}
 - Existing assets (logo, colors, fonts): {{ASSETS_OR_NONE}}
 - Competitors' visual language and how this app stands apart: {{DIFFERENCE}}
+- Where the look comes from (objects, materials, places of the product's world): {{SOURCE}}
+- Signature element, seen in the icon, onboarding, main screen and store screenshots: {{SIGNATURE}}
+
+### Three directions (Section 3.12)
+| # | Name | Typography | Color | Shape and layout | Motion | Audience · recognizable · readable · buildable (1–5 each) |
+|---|---|---|---|---|---|---|
+| A | {{NAME_A}} | ... | ... | ... | ... | ... |
+| B | {{NAME_B}} | ... | ... | ... | ... | ... |
+| C | {{NAME_C}} | ... | ... | ... | ... | ... |
+
+- Chosen: {{A_B_OR_C}}, because {{REASON}}. All three stay on the canvas for the approval round.
+- Clichés of Section 3.12 used on purpose, with the reason: {{NONE_OR_REASON}}
 
 ## 3. Quality bar (STRICT)
 - Original: no template or stock-kit look; a custom illustration and icon style; confident typography.
@@ -31,7 +43,7 @@
 - Components: buttons, inputs, cards, list rows, sheets, dialogs, tabs, chips, toasts, empty-state block, skeletons, paywall plan cards, ad slot frames, pre-permission card.
 - App icon direction, splash and the store screenshot frame style (Section 11.3).
 
-## 5. Screen inventory (one phone artboard each, 390×844)
+## 5. Screen inventory (one phone artboard each, 390×844; core screens also as tablet, 834×1194, if supported)
 | Flow | Screens | States |
 |---|---|---|
 | Launch | splash, force update, update available, no connection | — |
@@ -42,6 +54,8 @@
 | Settings | settings, language, premium and manage subscription, legal, delete account with confirmation | — |
 | System moments | notification and ATT pre-prompts, review moment, celebration | — |
 | Ads | {{SCREENS_WITH_AD_SLOTS}} with their slots | — |
+| Admin panel (1440×900, if any) | sign-in, dashboard, {{PANEL_TABLES}}, detail and edit | loading, empty, error, no permission |
+| Website (1440 and 390 wide, if any) | landing page, legal pages, account deletion | — |
 
 ## 6. Onboarding (Section 3.8)
 - Steps and the value each one shows in action: {{STEPS_AND_VALUE}}
@@ -66,6 +80,7 @@
 - Celebration and review-request moments: {{MOMENTS}}
 
 ## 10. Deliverables and review
-- First a "Design System" artifact, then one "Design" canvas: all artboards grouped per flow, with prototype links for onboarding → paywall → first value.
+- First a "Design System" artifact, then the three directions, then one "Design" canvas in the chosen one: all artboards grouped per flow, with prototype links for onboarding → paywall → first value.
 - The user reviews the links in Claude and comments; Claude revises until the user approves.
+- After each UI phase: the pictures of `test/design` next to the artboards, differences in `docs/design/REVIEW.md` (Section 3.13).
 - After approval: the artifact links and the approval date go to `docs/design/DESIGN.md`, and the tokens become the Flutter theme and the Tailwind config.

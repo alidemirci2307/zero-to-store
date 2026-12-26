@@ -8,6 +8,8 @@ The version in `.claude-plugin/plugin.json` is what users receive on update — 
 ### Added
 - **Clean-architecture starter** (`assets/app`): a working Flutter sample feature with 29 happy, edge and negative tests, installed with one command after `flutter create` (Section 2.3).
 - **Architecture check** (`scripts/check-architecture.mjs` in user projects): layer borders, 300 lines per file, texts and colors in the UI code. CI and `release.sh` stop on a finding (Sections 2.6–2.8).
+- **Design with a method** (Sections 3.12–3.14): three scored directions, one signature element and a list of generated-app clichés to avoid; artboards for tablet, panel and website; own icon, illustrations and motion with a license list.
+- **Built screens are compared with the design** (Section 3.13): `designTest` in the starter renders every screen in every language on five looks, checks overflow, contrast and touch targets, and writes the pictures for the comparison.
 - **Stricter test gate** (Sections 19.9, 19.11): the hub looks inside the test files, so an empty, skipped or wrongly named test, or an open done criterion, keeps a phase from being done. CI and `release.sh` check coverage per layer; a panel or website without tests is not released.
 - **Current stable versions** (`scripts/check-versions.mjs`, Section 1): Node LTS, Flutter and pnpm are read from the official sources at kickoff and pinned in one place each, for your machine and CI. No betas; compatibility is proven by the tests.
 - **Analytics consent** (rules Section 14.11): usage analytics is off until the person says yes in markets whose law asks for it, also in apps without ads.

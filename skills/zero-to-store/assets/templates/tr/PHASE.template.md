@@ -51,6 +51,7 @@ Faz yeni bir davranış eklemiyorsa tablo yerine "yok — gerekçe" yazılır.
 
 ## Bitti Kriterleri
 <!-- İş ilerledikçe işaretle: Proje Merkezi ilerlemeyi bu kutulardan canlı gösterir. -->
+- [ ] Ekranı olan fazlar: `test/design` görüntüleri artboard'larla karşılaştırıldı; farklar düzeltildi ya da `docs/design/REVIEW.md` içinde açıklandı (Bölüm 3.13)
 - [ ] ...
 - [ ] Test matrisinin her satırı geçiyor, edge ve negatif satırlar dahil
 - [ ] Her kritik negatif test, koruması kaldırılınca bir kez kırılırken görüldü (RULES Bölüm 19.7)

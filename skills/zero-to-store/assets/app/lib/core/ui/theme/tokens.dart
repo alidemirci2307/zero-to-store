@@ -1,18 +1,21 @@
 import 'package:flutter/widgets.dart';
 
-/// The single source of the design (RULES Section 3.6). Replace every value with the tokens of
-/// the approved design; screens never write a color, size or duration of their own.
+// STARTER TOKENS: plain on purpose. Replace every value with the approved design and delete this line;
+// `check-architecture.mjs` fails as long as it is here and the app has a screen of its own.
+
+/// The single source of the design (RULES Section 3.6). Screens never write a color, size or
+/// duration of their own.
 abstract final class AppColors {
-  static const ink = Color(0xFF14213D);
-  static const paper = Color(0xFFFFFBF2);
-  static const accent = Color(0xFFB3401F);
+  static const ink = Color(0xFF1B1B1B);
+  static const paper = Color(0xFFFFFFFF);
+  static const accent = Color(0xFF3A3A3A);
   static const onAccent = Color(0xFFFFFFFF);
-  static const danger = Color(0xFFA4161A);
-  static const night = Color(0xFF10131A);
-  static const nightInk = Color(0xFFF1ECE0);
-  static const nightAccent = Color(0xFFFFB59C);
-  static const nightOnAccent = Color(0xFF3A0B00);
-  static const nightDanger = Color(0xFFFFB4AB);
+  static const danger = Color(0xFFB3261E);
+  static const night = Color(0xFF121212);
+  static const nightInk = Color(0xFFEDEDED);
+  static const nightAccent = Color(0xFFD6D6D6);
+  static const nightOnAccent = Color(0xFF1B1B1B);
+  static const nightDanger = Color(0xFFF2B8B5);
 }
 
 abstract final class AppSpacing {

@@ -18,6 +18,18 @@
 - Adı konmuş görsel konsept: {{CONCEPT_NAME}} — {{WHAT_IT_LOOKS_AND_FEELS_LIKE}}
 - Mevcut varlıklar (logo, renkler, fontlar): {{ASSETS_OR_NONE}}
 - Rakiplerin görsel dili ve bu uygulamanın farkı: {{DIFFERENCE}}
+- Görünümün kaynağı (ürünün dünyasındaki nesneler, malzemeler, mekânlar): {{SOURCE}}
+- İmza öğe; ikonda, onboarding'de, ana ekranda ve store görsellerinde görünür: {{SIGNATURE}}
+
+### Üç yön (Bölüm 3.12)
+| # | Ad | Tipografi | Renk | Biçim ve yerleşim | Hareket | Kitle · tanınırlık · okunaklılık · yapılabilirlik (her biri 1–5) |
+|---|---|---|---|---|---|---|
+| A | {{NAME_A}} | ... | ... | ... | ... | ... |
+| B | {{NAME_B}} | ... | ... | ... | ... | ... |
+| C | {{NAME_C}} | ... | ... | ... | ... | ... |
+
+- Seçilen: {{A_B_OR_C}}, çünkü {{REASON}}. Onay turu için üçü de canvas'ta kalır.
+- Bölüm 3.12'deki klişelerden bilerek kullanılan ve gerekçesi: {{NONE_OR_REASON}}
 
 ## 3. Kalite çıtası (KESİN)
 - Özgün: şablon ya da hazır kit görüntüsü yok; özel illüstrasyon ve ikon stili; kendinden emin tipografi.
@@ -31,7 +43,7 @@
 - Component'ler: butonlar, input'lar, kartlar, liste satırları, sheet'ler, diyaloglar, sekmeler, chip'ler, toast'lar, boş durum bloğu, iskeletler, paywall plan kartları, reklam alanı çerçeveleri, izin ön ekranı kartı.
 - Uygulama ikonu yönü, splash ve store ekran görüntüsü çerçeve stili (Bölüm 11.3).
 
-## 5. Ekran envanteri (her biri bir telefon artboard'u, 390×844)
+## 5. Ekran envanteri (her biri bir telefon artboard'u, 390×844; destekleniyorsa ana ekranlar tablet olarak da, 834×1194)
 | Akış | Ekranlar | Durumlar |
 |---|---|---|
 | Açılış | splash, zorunlu güncelleme, güncelleme var, bağlantı yok | — |
@@ -42,6 +54,8 @@
 | Ayarlar | ayarlar, dil, premium ve abonelik yönetimi, yasal, onaylı hesap silme | — |
 | Sistem anları | bildirim ve ATT ön ekranları, puan isteme anı, kutlama | — |
 | Reklamlar | {{SCREENS_WITH_AD_SLOTS}} ve reklam alanları | — |
+| Admin panel (1440×900, varsa) | giriş, özet ekranı, {{PANEL_TABLES}}, detay ve düzenleme | yükleniyor, boş, hata, yetki yok |
+| Web sitesi (1440 ve 390 genişlik, varsa) | landing page, yasal sayfalar, hesap silme | — |
 
 ## 6. Onboarding (Bölüm 3.8)
 - Adımlar ve her birinin iş başında gösterdiği değer: {{STEPS_AND_VALUE}}
@@ -66,6 +80,7 @@
 - Kutlama ve puan isteme anları: {{MOMENTS}}
 
 ## 10. Teslimatlar ve inceleme
-- Önce bir "Design System" artifact'i, sonra tek bir "Design" canvas'ı: tüm artboard'lar akış başına gruplanmış, onboarding → paywall → ilk değer için prototip bağlantılarıyla.
+- Önce bir "Design System" artifact'i, sonra üç yön, sonra seçilen yönde tek bir "Design" canvas'ı: tüm artboard'lar akış başına gruplanmış, onboarding → paywall → ilk değer için prototip bağlantılarıyla.
 - Kullanıcı linkleri Claude'da inceler ve yorum bırakır; Claude kullanıcı onaylayana kadar düzeltir.
+- Her arayüz fazından sonra: `test/design` görüntüleri artboard'ların yanında, farklar `docs/design/REVIEW.md` içinde (Bölüm 3.13).
 - Onaydan sonra: artifact linkleri ve onay tarihi `docs/design/DESIGN.md`'ye yazılır, token'lar Flutter teması ve Tailwind ayarı olur.

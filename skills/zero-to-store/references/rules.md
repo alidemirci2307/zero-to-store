@@ -186,9 +186,13 @@
      (light and dark colors, type scale, spacing, radius, elevation, motion
      durations and curves) and the core components. A default design
      system set by the user or their organization is used instead.
-   - Then one "Design" canvas: every screen of the inventory in every state
-     as phone artboards (390×844), grouped per flow, with prototype links
-     for the main journey (onboarding → paywall → first value).
+   - Three directions before one canvas (Section 3.12), then one "Design"
+     canvas in the chosen direction: every screen of the inventory in every
+     state as phone artboards (390×844), grouped per flow, with prototype
+     links for the main journey (onboarding → paywall → first value). What
+     the project also has gets artboards of its own: tablet (834×1194) for
+     the core screens, the admin panel (1440×900), the website (1440 and
+     390 wide). A screen without an artboard is not improvised in code.
    - Review gate: the user reviews the links in Claude and comments; Claude
      applies the comments until the user approves. UI phases start only
      after approval; backend, infrastructure, CI/CD, release and store
@@ -274,6 +278,54 @@
    are celebrated (where the review request of Section 8.10 also fits),
    and content is personalized. Retention is measured with D1/D7/D30
    cohorts (Section 14.10).
+12. Originality has a method, "be original" is not enough:
+   - Source: the look is derived from the product's own world — its objects,
+     materials, places, sounds, the words of its users — not from other
+     apps. The brief names that source in one sentence.
+   - Three directions: the home screen is drawn in three directions that
+     differ in at least three of typography, color, shape, layout and motion.
+     Claude scores them (fits the audience, recognizable without the logo,
+     readable, buildable at 60 fps), goes on with the best and shows all
+     three in the approval round, so the user can pick another one without
+     an extra question.
+   - One signature: a single element people remember (a shape, a transition,
+     a way to show progress) appears in the icon, onboarding, main screen
+     and store screenshots. Everything else stays calm around it.
+   - Not allowed without a reason in the brief, because it is what every
+     generated app looks like: purple-to-blue gradients, glass cards, glowing
+     blobs, cream paper with a serif and terracotta, emoji as icons, an icon
+     in a tinted circle above every heading, a grid of equal rounded cards,
+     the default Material color, stock 3D people.
+   - Test: next to the first five competitors in the store, with the names
+     covered, the app is still recognizable. If not, the direction changes.
+13. The built screen is compared with the design; "built to match" is
+   checked, not assumed:
+   - Every screen state has a `designTest` (`test/design/`, from the
+     starter). It runs in every language on a phone, a small phone, a
+     tablet, in dark mode and with 200 % text, and fails on overflow, weak
+     contrast, small or unlabeled touch targets.
+   - `flutter test test/design --update-goldens` writes the pictures to
+     `build/design/`. Claude opens each one next to its artboard and lists
+     every difference: spacing, type, color, missing state, cut-off text.
+     Differences are fixed or explained in `docs/design/REVIEW.md` with the
+     date. A UI phase is not done before that.
+   - Motion cannot be seen in a picture: the main journey is also watched in
+     the simulator, once with "reduce motion" on.
+   - Panel and website: the same with Playwright screenshots at 390, 768 and
+     1440 pixels, light and dark.
+14. Own pictures, not stock:
+   - App icon: drawn as SVG from the signature, checked at 48 pixels and in
+     grey, with the Android layers (foreground, background, monochrome) and
+     the iOS dark and tinted versions. `flutter_launcher_icons` makes the
+     sizes, `flutter_native_splash` the splash.
+   - Illustrations and icons: one style with fixed rules (line width,
+     corners, two or three token colors), drawn as SVG (`flutter_svg`), or
+     made with an image tool the user has when the style needs it.
+   - Motion: written in Flutter first (implicit animations, `CustomPainter`,
+     shared transitions). Rive or Lottie only for a file made for this app;
+     a downloaded animation is generic and brings a license.
+   - `docs/design/ASSETS.md` lists every font, picture and sound with its
+     source and license. Nothing without a clear license ships.
 
 ## 4. Mobile Behavior Rules (MANDATORY)
 

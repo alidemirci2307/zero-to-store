@@ -83,6 +83,10 @@ export function checkApp(app, root = ROOT) {
   const src = path.join(app, dart ? "lib" : "src");
   const pkgName = dart ? fs.readFileSync(path.join(app, "pubspec.yaml"), "utf8").match(/^name:\s*(\S+)/m)?.[1] : null;
   const found = [];
+  const tokens = path.join(src, "core/ui/theme/tokens.dart");
+  const features = path.join(src, "features");
+  const ownScreens = fs.existsSync(features) && fs.readdirSync(features).some((f) => f !== "notes" && fs.existsSync(path.join(features, f, "presentation")));
+  if (ownScreens && fs.existsSync(tokens) && fs.readFileSync(tokens, "utf8").includes("STARTER TOKENS")) found.push({ file: slash(path.relative(root, tokens)), rule: "design", line: 1, why: "the app still wears the starter's colors; put the approved design's tokens here (Section 3.6)" });
   for (const file of walk(app)) {
     const text = fs.readFileSync(file, "utf8");
     const add = (rule, line, why) => found.push({ file: slash(path.relative(root, file)), rule, line, why });

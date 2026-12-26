@@ -85,6 +85,12 @@ describe("architecture check", { concurrency: 4 }, () => {
     assert.match(clean(t, files, { exceptions: [{ ...e, reason: "generated table" }] }).out, /exception: .*generated table/);
   });
 
+  it("negative: a real screen in the starter's colors is found; before the first own screen it is fine", (t) => {
+    const tokens = { "lib/core/ui/theme/tokens.dart": "// STARTER TOKENS\n", "lib/features/pay/data/a.dart": "// x\n", "lib/features/notes/presentation/a.dart": "// x\n" };
+    clean(t, tokens);
+    finds(t, { ...tokens, "lib/features/pay/presentation/a.dart": "// x\n" }, /\[design\] the app still wears the starter's colors/);
+  });
+
   it("negative: an app that does not exist is an error, not a pass", (t) => {
     finds(t, {}, /not found/, { args: ["apps/nope"] });
   });

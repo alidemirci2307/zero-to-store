@@ -51,6 +51,7 @@ Example:
 
 ## Done Criteria
 <!-- Tick as the work progresses: the Project Hub shows progress live from these boxes. -->
+- [ ] Phases with screens: the pictures of `test/design` were compared with the artboards; differences fixed or explained in `docs/design/REVIEW.md` (Section 3.13)
 - [ ] ...
 - [ ] Every test matrix row passes, edge and negative rows included
 - [ ] Each critical negative test was seen failing once with its guard removed (RULES Section 19.7)
